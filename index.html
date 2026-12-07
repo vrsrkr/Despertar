@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Eternidad - RPG Geolocalizado</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: system-ui, sans-serif; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0d12; color: #f1f5f9; }
+    
     #creation-screen { position: fixed; inset: 0; z-index: 9999; background: linear-gradient(160deg, #0b0e14, #161b26); padding: 16px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto; }
     .title-header { text-align: center; margin-bottom: 10px; }
     .title-header h1 { font-size: 26px; letter-spacing: 4px; color: #38bdf8; text-shadow: 0 0 12px rgba(56,189,248,.5); }
@@ -22,50 +23,59 @@
     .choice-btn { padding: 9px 6px; border-radius: 7px; border: 1px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; }
     .choice-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; box-shadow: 0 0 10px rgba(56,189,248,.4); }
     .class-desc { margin-top: 7px; font-size: 11px; color: #e2e8f0; background: #0f172a; padding: 7px; border-radius: 6px; border-left: 3px solid #38bdf8; }
-    #start-game-btn { width: 100%; padding: 13px; border-radius: 10px; border: none; background: linear-gradient(90deg, #0284c7, #6366f1); color: #fff; font-size: 15px; font-weight: 800; text-transform: uppercase; cursor: pointer; }
+    #start-game-btn { width: 100%; padding: 13px; border-radius: 10px; border: none; background: linear-gradient(90deg, #0284c7, #6366f1); color: #fff; font-size: 15px; font-weight: 800; text-transform: uppercase; cursor: pointer; margin-top: 6px; }
+
     #map { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; background: #0a0c10; }
     .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(135%) saturate(30%); }
     .leaflet-control-attribution, .leaflet-control-zoom { display: none !important; }
+
     #top-status-lines { position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; display: flex; flex-direction: column; gap: 2px; background: #020617; }
     .status-line-track { width: 100%; height: 6px; background: #1e293b; }
     .status-line-fill { height: 100%; width: 100%; transition: width .25s; }
     #line-health { background: linear-gradient(90deg, #ef4444, #22c55e); }
-    #line-secondary { background: #38bdf8; }
-    #hud-panel { position: fixed; top: 16px; left: 10px; right: 10px; z-index: 900; background: rgba(15,23,42,.85); backdrop-filter: blur(6px); border: 1px solid rgba(71,85,105,.7); border-radius: 12px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-    .hud-left h2 { font-size: 14px; }
+    #line-secondary { background: linear-gradient(90deg, #38bdf8, #a855f7); }
+
+    #hud-panel { position: fixed; top: 16px; left: 10px; right: 10px; z-index: 900; background: rgba(15,23,42,.88); backdrop-filter: blur(6px); border: 1px solid rgba(71,85,105,.7); border-radius: 12px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+    .hud-left h2 { font-size: 15px; }
     .hud-left span, .hud-inv { font-size: 11px; color: #94a3b8; }
     .hud-right { text-align: right; }
     .badge-lvl { display: inline-block; background: #0284c7; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+
+    .npc-tag { background: rgba(15,23,42,0.9); border: 1px solid #475569; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; white-space: nowrap; text-align: center; transform: translate(-50%, -28px); position: absolute; left: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.8); }
+
     #powers-bar { position: fixed; bottom: 24px; left: 14px; z-index: 900; display: flex; flex-direction: column; gap: 8px; }
-    .power-btn { padding: 10px 13px; border-radius: 10px; border: 1px solid #475569; background: rgba(15,23,42,.9); color: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .power-btn.active { border-color: #a855f7; background: rgba(88,28,135,.9); }
+    .power-btn { padding: 11px 14px; border-radius: 10px; border: 1px solid #475569; background: rgba(15,23,42,.92); color: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; min-width: 145px; text-align: center; }
+    .power-btn.active { border-color: #a855f7; background: rgba(88,28,135,.9); box-shadow: 0 0 12px rgba(168,85,247,0.5); }
+
     #joystick-zone { position: fixed; bottom: 22px; right: 20px; width: 115px; height: 115px; border-radius: 50%; background: rgba(30,41,59,.45); border: 2px solid rgba(148,163,184,.4); z-index: 900; touch-action: none; display: flex; align-items: center; justify-content: center; }
     #joystick-knob { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #38bdf8, #0284c7); box-shadow: 0 0 12px rgba(56,189,248,.7); pointer-events: none; }
-    #encounter-modal { position: fixed; bottom: 148px; left: 12px; right: 12px; z-index: 1100; background: #0f172a; border: 2px solid #38bdf8; border-radius: 16px; display: none; flex-direction: column; overflow: hidden; }
+
+    #encounter-modal { position: fixed; bottom: 148px; left: 12px; right: 12px; z-index: 1100; background: #0f172a; border: 2px solid #38bdf8; border-radius: 16px; display: none; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
     .chat-header, .chat-input-row { background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .chat-target-info { display: flex; align-items: center; gap: 8px; }
     .online-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
     .chat-target-name { font-size: 14px; font-weight: 700; }
     .chat-target-sub { font-size: 11px; color: #94a3b8; }
     .close-chat-btn { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; }
-    .chat-messages { height: 130px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #0b1120; }
+    .chat-messages { height: 125px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #0b1120; }
     .msg-bubble { max-width: 82%; padding: 7px 11px; border-radius: 12px; font-size: 12.5px; }
     .msg-them { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
     .msg-me { align-self: flex-end; background: #0284c7; }
     .msg-sys { align-self: center; background: rgba(51,65,85,.5); font-size: 11px; padding: 4px 9px; border-radius: 8px; }
     .send-msg-btn { padding: 7px 12px; border-radius: 8px; border: none; background: #38bdf8; color: #0f172a; font-weight: 800; cursor: pointer; }
-    .action-buttons-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 10px; }
+    .action-buttons-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 10px; background: #0f172a; }
     .btn-amistad, .btn-conflicto { padding: 9px; border-radius: 8px; border: none; color: #fff; font-weight: 700; cursor: pointer; }
     .btn-amistad { background: #16a34a; }
     .btn-conflicto { background: #dc2626; }
-    #toast { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); z-index: 1200; background: rgba(15,23,42,.95); border: 1px solid #38bdf8; padding: 6px 14px; border-radius: 20px; font-size: 12px; display: none; }
+
+    #toast { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); z-index: 1200; background: rgba(15,23,42,.95); border: 1px solid #38bdf8; padding: 6px 14px; border-radius: 20px; font-size: 12px; display: none; white-space: nowrap; }
   </style>
 </head>
 <body>
-
-  <div id="creation-screen">
+    <div id="creation-screen">
     <div>
       <div class="title-header"><h1>ETERNIDAD</h1><p>Supervivencia y Exploración Geolocalizada</p></div>
+      
       <div class="form-group">
         <label>Identificación del Viajero</label>
         <div class="row-inputs">
@@ -74,1295 +84,346 @@
           <input type="color" id="p-color" value="#38bdf8">
         </div>
       </div>
+
       <div class="form-group">
-        <label>Naturaleza del Ser</label>
+        <label>Elige tu Raza</label>
+        <div class="btn-grid-3">
+          <button class="choice-btn active" onclick="selectRace('Humano', this)">🛡️ HUMANO</button>
+          <button class="choice-btn" onclick="selectRace('Celestial', this)">✨ CELESTIAL</button>
+          <button class="choice-btn" onclick="selectRace('Oscuro', this)">🌑 OSCURO</button>
+        </div>
+        <div id="race-desc" class="class-desc">
+          <strong>Humano:</strong> Resistente y estratégico. Habilidades: <em>Escudo Táctico</em> (cura salud) y <em>Sprint Urbano</em> (velocidad).
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Identidad</label>
+        <div class="btn-grid-3">
+          Macho</button>
+          Hembra</button>
+          Otro</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Naturaleza / Clase</label>
         <div class="btn-grid">
-          <button class="choice-btn active" onclick="setOpt('nature','Humano',this)">HUMANO</button>
-          <button class="choice-btn" onclick="setOpt('nature','Otro Ser',this)">OTRO SER</button>
-        </div>
-      </div>
-      <div id="human-options">
-        <div class="form-group">
-          <label>Identidad</label>
-          <div class="btn-grid-3">
-            <button class="choice-btn active" onclick="setOpt('identity','Hombre',this)">Hombre</button>
-            <button class="choice-btn" onclick="setOpt('identity','Mujer',this)">Mujer</button>
-            <button class="choice-btn" onclick="setOpt('identity','Elle',this)">Elle</button>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Clase Humana</label>
-          <div class="btn-grid">
-            <button class="choice-btn active" onclick="setOpt('hClass','Civil',this)">Civil</button>
-            <button class="choice-btn" onclick="setOpt('hClass','Defensor',this)">Defensor (Soldado)</button>
-          </div>
-          <div class="class-desc" id="human-class-desc">Mochila inicial: Comida (energía/salud), Kit Médico y Herramientas.</div>
-        </div>
-      </div>
-      <div id="other-options" style="display:none;">
-        <div class="form-group">
-          <label>Naturaleza Sobrenatural</label>
-          <div class="btn-grid">
-            <button class="choice-btn active" onclick="setOpt('oType','De Luz',this)">De Luz</button>
-            <button class="choice-btn" onclick="setOpt('oType','Oscuro',this)">Oscuro</button>
-          </div>
-          <div class="class-desc" id="other-type-desc">Habilidades de curación, combate contra oscuros y vuelo bajo (0m, 4m, 8m).</div>
-        </div>
-        <div class="form-group">
-          <label>Forma / Manifestación</label>
-          <div class="btn-grid-3" id="other-forms-grid"></div>
+          <button class="choice-btn active" onclick="setOpt('spec','Explorador',this)">Explorador</button>
+          <button class="choice-btn" onclick="setOpt('spec','Guerrero',this)">Guerrero</button>
+          <button class="choice-btn" onclick="setOpt('spec','Místico',this)">Místico</button>
+          <button class="choice-btn" onclick="setOpt('spec','Sombra',this)">Sombra</button>
         </div>
       </div>
     </div>
-    <button id="start-game-btn" onclick="startGame()">Entrar al Mundo</button>
+
+    <button id="start-game-btn" onclick="startGame()">Despertar en el Mundo</button>
   </div>
 
   <div id="top-status-lines">
-    <div class="status-line-track"><div class="status-line-fill" id="line-health"></div></div>
-    <div class="status-line-track"><div class="status-line-fill" id="line-secondary"></div></div>
+    <div class="status-line-track"><div id="line-health" class="status-line-fill"></div></div>
+    <div class="status-line-track"><div id="line-secondary" class="status-line-fill"></div></div>
   </div>
 
   <div id="hud-panel">
-    <div class="hud-left"><h2 id="hud-name"></h2><span id="hud-role"></span></div>
+    <div class="hud-left">
+      <h2 id="hud-name">Kael (24)</h2>
+      <span id="hud-sub">Humano · Explorador · Macho</span>
+    </div>
     <div class="hud-right">
-      <span class="badge-lvl" id="hud-lvl"></span>
-      <span class="badge-lvl" style="background:#334155;" id="hud-allies"></span>
-      <div class="hud-inv" id="hud-inv"></div>
+      <div class="badge-lvl" id="hud-lvl">Nv.1</div>
+      <span class="badge-lvl" style="background:#1e293b; border:1px solid #475569;" id="hud-allies">Aliados 0/2</span>
+      <div class="hud-inv" id="hud-energy">Energía Sobrenatural: 100%</div>
     </div>
   </div>
 
-  <div id="toast"></div>
   <div id="map"></div>
-  <div id="powers-bar"></div>
-  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+
+  <div id="powers-bar">
+    <button id="btn-power-1" class="power-btn" onclick="usePower1()">Escudo: Listo</button>
+    <button id="btn-power-2" class="power-btn" onclick="usePower2()">Impulso: Listo</button>
+  </div>
+
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <div id="toast"></div>
 
   <div id="encounter-modal">
     <div class="chat-header">
       <div class="chat-target-info">
         <div class="online-dot"></div>
-        <div><div class="chat-target-name" id="chat-name"></div><div class="chat-target-sub" id="chat-sub"></div></div>
+        <div>
+          <div class="chat-target-name" id="chat-name">Soren</div>
+          <div class="chat-target-sub" id="chat-race">Celestial · Nv.2</div>
+        </div>
       </div>
       <button class="close-chat-btn" onclick="closeEncounter()">✕</button>
     </div>
     <div class="chat-messages" id="chat-messages"></div>
     <div class="chat-input-row">
-      <input type="text" id="chat-input" placeholder="Escribe un mensaje..." onkeypress="if(event.key==='Enter') sendChat()">
-      <button class="send-msg-btn" onclick="sendChat()">Enviar</button>
+      <input type="text" id="chat-input" placeholder="Escribe un mensaje...">
+      <button class="send-msg-btn" onclick="sendChatMsg()">Enviar</button>
     </div>
     <div class="action-buttons-bar">
-      <button class="btn-amistad" id="btn-friend" onclick="handleFriend()">Amistad</button>
-      <button class="btn-conflicto" onclick="handleConflict()">Conflicto</button>
+      <button class="btn-amistad" onclick="resolveEncounter('ally')">🤝 Amistad</button>
+      <button class="btn-conflicto" onclick="resolveEncounter('fight')">⚔️ Conflicto</button>
     </div>
   </div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com"></script>
   <script>
     const $ = id => document.getElementById(id);
-    const player = {
-      name: 'Kael', age: 24, color: '#38bdf8', nature: 'Humano', identity: 'Hombre', hClass: 'Civil',
-      oType: 'De Luz', oForm: 'Masculino', level: 1, xp: 0, health: 100, secondary: 50, altitude: 0,
-      shadowStep: false, lat: 19.5438, lng: -96.9102, allies: [],
-      inv: { comida: 2, kit: 1, herramientas: 1, pistolAmmo: 13, rifleAmmo: 30, botiquin: 1 }
-    };
-    let map, playerMarker, shadowCircle, ruinsLayer, activeEnc = null;
-    const npcs = [], supplies = [], dismissed = new Set();
 
-    function setOpt(key, val, btn) {
-      player[key] = val;
+    const RACES = {
+      'Humano': {
+        desc: '<strong>Humano:</strong> Resistente y estratégico. Habilidades: <em>Escudo Táctico</em> (cura salud) y <em>Sprint Urbano</em> (velocidad).',
+        p1: 'Escudo Táctico', p2: 'Sprint Urbano', speed: 1.0
+      },
+      'Celestial': {
+        desc: '<strong>Celestial:</strong> Ser de luz pura. Habilidades: <em>Vuelo</em> (expande radar y regenera energía) y <em>Destello</em> (teletransporte corto).',
+        p1: 'Vuelo', p2: 'Destello Divino', speed: 1.15
+      },
+      'Oscuro': {
+        desc: '<strong>Oscuro:</strong> Entidad de las sombras. Habilidades: <em>Velo Nocturno</em> (sigilo y velocidad) y <em>Paso Sombrío</em> (salto rápido).',
+        p1: 'Velo Nocturno', p2: 'Paso Sombrío', speed: 1.3
+      }
+    };
+
+    let config = { race: 'Humano', identity: 'Macho', spec: 'Explorador' };
+    let player = {
+      name: 'Kael', age: 24, color: '#38bdf8',
+      race: 'Humano', identity: 'Macho', spec: 'Explorador',
+      lat: 19.4326, lng: -99.1332,
+      hp: 100, energy: 100, lvl: 1, allies: 0
+    };
+
+    let map, playerMarker, rangeCircle;
+    let npcs = [], activeNpc = null;
+    let cd1 = 0, cd2 = 0;
+
+    function selectRace(race, btn) {
+      config.race = race;
       btn.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      if (key === 'nature') {
-        $('human-options').style.display = val === 'Humano' ? 'block' : 'none';
-        $('other-options').style.display = val === 'Otro Ser' ? 'block' : 'none';
-        if (val === 'Otro Ser') renderOtherForms();
-      } else if (key === 'hClass') {
-        $('human-class-desc').innerText = val === 'Civil'
-          ? 'Mochila inicial: Comida (energía/salud), Kit Médico y Herramientas.'
-          : 'Armamento ligero: Arma corta (13 balas), Rifle (30 balas) y 1 Botiquín Médico.';
-      } else if (key === 'oType') {
-        $('other-type-desc').innerText = val === 'De Luz'
-          ? 'Habilidades de curación, combate contra oscuros y vuelo bajo (0m, 4m, 8m).'
-          : 'Vuelo bajo y Paso Sombrío (teletransporte en radio de nivel × 5 metros).';
-        renderOtherForms();
-      }
+      $('race-desc').innerHTML = RACES[race].desc;
     }
 
-    function renderOtherForms() {
-      const forms = player.oType === 'De Luz' ? ['Masculino', 'Femenino', 'Hermafrodita'] : ['Macho', 'Hembra', 'Hermafrodita'];
-      player.oForm = forms[0];
-      $('other-forms-grid').innerHTML = forms.map((f, i) =>
-        `<button class="choice-btn ${i===0?'active':''}" onclick="setOpt('oForm','${f}',this)">${f}</button>`
-      ).join('');
+    function setOpt(key, val, btn) {
+      config[key] = val;
+      btn.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
     }
 
     function startGame() {
       player.name = $('p-name').value.trim() || 'Kael';
-      player.age = parseInt($('p-age').value, 10) || 24;
-      player.color = $('p-color').value;
-      player.secondary = player.nature === 'Otro Ser' ? 100 : 50;
+      player.age = $('p-age').value || 24;
+      player.color = $('p-color').value || '#38bdf8';
+      player.race = config.race;
+      player.identity = config.identity;
+      player.spec = config.spec;
+
+      $('hud-name').innerText = `${player.name} (${player.age})`;
+      $('hud-sub').innerText = `${player.race} · ${player.spec} · ${player.identity}`;
+      $('btn-power-1').innerText = `${RACES[player.race].p1}: Listo`;
+      $('btn-power-2').innerText = `${RACES[player.race].p2}: Listo`;
       $('creation-screen').style.display = 'none';
-      initMap(); setupPowers(); updateHUD(); initJoystick();
+
+      initMap();
     }
 
     function initMap() {
-      map = L.map('map', { center: [player.lat, player.lng], zoom: 18, zoomControl: false, attributionControl: false });
+      map = L.map('map', { zoomControl: false, attributionControl: false }).setView([player.lat, player.lng], 17);
+      
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      setTimeout(() => map.invalidateSize(), 100);
-      ruinsLayer = L.layerGroup().addTo(map);
-      playerMarker = L.marker([player.lat, player.lng], { icon: getPlayerIcon(), zIndexOffset: 1000 }).addTo(map);
-      spawnEntities(player.lat, player.lng);
-      fetchRuins(player.lat, player.lng);
+        maxZoom: 19
+      }).addTo(map);
 
-      if ('geolocation' in navigator) {
-        navigator.geolocation.watchPosition(p => {
-          const d = map.distance([player.lat, player.lng], [p.coords.latitude, p.coords.longitude]);
-          if (d > 1.5) {
-            movePlayer(p.coords.latitude, p.coords.longitude, true);
-            if (d > 120) fetchRuins(p.coords.latitude, p.coords.longitude);
-          }
-        }, () => toast('GPS en modo simulación con Joystick'), { enableHighAccuracy: true });
+      const initialLetter = player.name.charAt(0).toUpperCase();
+      const playerIcon = L.divIcon({
+        className: '',
+        html: `<div style="width:28px;height:28px;border-radius:50%;background:${player.color};border:3px solid #fff;box-shadow:0 0 15px ${player.color};display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#0f172a;">${initialLetter}</div>`,
+        iconSize:, iconAnchor: [14, 14]
+      });
+
+      playerMarker = L.marker([player.lat, player.lng], { icon: playerIcon, zIndexOffset: 1000 }).addTo(map);
+      rangeCircle = L.circle([player.lat, player.lng], {
+        radius: 55, color: player.color, fillColor: player.color, fillOpacity: 0.1, weight: 1
+      }).addTo(map);
+
+      spawnNPCs();
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+          movePlayer(pos.coords.latitude, pos.coords.longitude, false);
+          respawnNPCsAroundPlayer();
+          toast('📡 GPS sincronizado en tu zona');
+        }, () => {
+          toast('🕹️ Modo exploración libre activo');
+        });
       }
-
-      map.on('click', e => {
-        if (!player.shadowStep) return;
-        const maxD = player.level * 5;
-        if (map.distance([player.lat, player.lng], [e.latlng.lat, e.latlng.lng]) > maxD) return toast(`Fuera de rango (Máx ${maxD}m)`);
-        if (player.secondary < 15) return toast('Energía insuficiente para Paso Sombrío');
-        player.secondary -= 15;
-        movePlayer(e.latlng.lat, e.latlng.lng, true);
-        toggleShadow(false); updateHUD(); toast('¡Paso Sombrío ejecutado!');
-      });
     }
 
-    async function fetchRuins(lat, lng) {
-      ruinsLayer.clearLayers();
-      const svgs = [
-        `<polygon points="4,32 4,10 14,15 20,7 32,14 32,32" fill="#1e293b" stroke="#475569" stroke-width="1.5"/><path d="M12,15 L15,24 L11,29 M24,13 L21,21 L25,27" stroke="#0f172a" stroke-width="2" fill="none"/>`,
-        `<polygon points="5,32 5,13 18,9 31,16 31,32" fill="#172033" stroke="#64748b" stroke-width="1.5"/><line x1="18" y1="9" x2="27" y2="5" stroke="#94a3b8" stroke-width="1.5"/>`,
-        `<path d="M3,32 L3,16 L11,12 L16,19 L23,11 L33,17 L33,32 Z" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>`
+    function spawnNPCs() {
+      const roster = [
+        { name: 'Soren', race: 'Humano', color: '#f59e0b', lvl: 2 },
+        { name: 'Lyra', race: 'Celestial', color: '#22c55e', lvl: 1 },
+        { name: 'Vaelen', race: 'Oscuro', color: '#a855f7', lvl: 3 },
+        { name: 'Aurelia', race: 'Celestial', color: '#eab308', lvl: 2 }
       ];
-      try {
-        const q = `[out:json][timeout:10];way["building"](around:260,${lat},${lng});out center 65;`;
-        const data = await (await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q))).json();
-        (data.elements || []).forEach((el, i) => {
-          if (!el.center) return;
-          const icon = L.divIcon({ className: '', html: `<svg width="34" height="34" viewBox="0 0 36 36">${svgs[i % 3]}</svg>`, iconSize: [34, 34], iconAnchor: [17, 17] });
-          L.marker([el.center.lat, el.center.lon], { icon, interactive: false }).addTo(ruinsLayer);
-        });
-      } catch {}
-    }
 
-    function getPlayerIcon() {
-      const lift = player.altitude * 2.2, scale = Math.max(0.45, 1 - player.altitude * 0.05);
-      return L.divIcon({
-        className: '', iconSize: [44, 44], iconAnchor: [22, 22],
-        html: `<div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
-          <div style="position:absolute;bottom:4px;width:22px;height:8px;background:rgba(0,0,0,.65);border-radius:50%;transform:scale(${scale});"></div>
-          <div style="transform:translateY(-${lift}px);transition:.2s;width:26px;height:26px;border-radius:50%;background:${player.color};border:2.5px solid #fff;box-shadow:0 0 14px ${player.color};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#0f172a;">${player.name.charAt(0).toUpperCase()}</div>
-        </div>`
-      });
-    }
-
-    function spawnEntities(lat, lng) {
-      const data = [
-        ['npc1', 'Lyra', 'Superviviente', '#22c55e', '¡Cuidado en esta calle! ¿Buscas refugio o suministros?', 0.00028, 0.00022],
-        ['npc2', 'Vaelen', 'Otro Ser · Oscuro', '#a855f7', 'Las sombras dominan este sector... ¿Qué haces aquí?', -0.00032, 0.00018],
-        ['npc3', 'Soren', 'Defensor Errante', '#f59e0b', 'Mantén la guardia alta. Quedan pocos aliados en pie.', 0.00015, -0.00035],
-        ['npc4', 'Aurelia', 'Otro Ser · De Luz', '#fde047', 'Siento una presencia cercana. ¿Vienes en paz?', -0.00025, -0.00026]
-      ];
-      data.forEach(([id, name, role, color, greeting, dLat, dLng]) => {
+      roster.forEach((data, i) => {
+        const lat = player.lat + (Math.random() - 0.5) * 0.0035;
+        const lng = player.lng + (Math.random() - 0.5) * 0.0035;
         const icon = L.divIcon({
-          className: '', iconSize: [34, 42], iconAnchor: [17, 30],
-          html: `<div style="text-align:center;width:70px;margin-left:-18px;"><div style="font-size:10px;font-weight:700;background:rgba(15,23,42,.8);padding:1px 5px;border-radius:4px;margin-bottom:2px;border:1px solid ${color};">${name}</div><div style="width:22px;height:22px;margin:0 auto;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 10px ${color};"></div></div>`
+          className: '',
+          html: `<div style="position:relative;">
+                  <div class="npc-tag" style="border-color:${data.color};">${data.name}</div>
+                  <div style="width:22px;height:22px;border-radius:50%;background:${data.color};border:2px solid #fff;box-shadow:0 0 12px ${data.color};"></div>
+                 </div>`,
+          iconSize:, iconAnchor: [11, 11]
         });
-        const marker = L.marker([lat + dLat, lng + dLng], { icon }).addTo(map);
-        const npc = { id, name, role, lat: lat + dLat, lng: lng + dLng, marker, allied: false, defeated: false, chat: [{ s: 'them', t: greeting }] };
-        marker.on('click', () => openEncounter(npc, true));
+
+        const npc = {
+          id: i, name: data.name, race: data.race, lvl: data.lvl,
+          lat, lng, status: 'neutral',
+          marker: L.marker([lat, lng], { icon }).addTo(map)
+        };
+        npc.marker.on('click', () => openEncounter(npc));
         npcs.push(npc);
       });
+    }
 
-      [[0.00018, -0.00015, '#10b981'], [-0.00019, 0.00028, '#f97316']].forEach(([dLat, dLng, color]) => {
-        const icon = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9], html: `<div style="width:18px;height:18px;background:${color};border:2px solid #fff;border-radius:4px;box-shadow:0 0 8px ${color};"></div>` });
-        supplies.push({ lat: lat + dLat, lng: lng + dLng, marker: L.marker([lat + dLat, lng + dLng], { icon }).addTo(map), collected: false });
+    function respawnNPCsAroundPlayer() {
+      npcs.forEach(npc => {
+        npc.lat = player.lat + (Math.random() - 0.5) * 0.0035;
+        npc.lng = player.lng + (Math.random() - 0.5) * 0.0035;
+        npc.marker.setLatLng([npc.lat, npc.lng]);
       });
     }
 
-    function movePlayer(lat, lng, pan = false) {
-      player.lat = lat; player.lng = lng;
-      playerMarker?.setLatLng([lat, lng]);
-      if (pan) map?.panTo([lat, lng], { animate: false });
-      shadowCircle?.setLatLng([lat, lng]);
+    function movePlayer(newLat, newLng, checkEncounters) {
+      player.lat = newLat;
+      player.lng = newLng;
+      playerMarker.setLatLng([newLat, newLng]);
+      rangeCircle.setLatLng([newLat, newLng]);
+      map.panTo([newLat, newLng], { animate: false });
 
-      player.allies.forEach((a, i) => {
-        a.lat = lat - 0.00008 * (i + 1); a.lng = lng - 0.00008 * (i + 1);
-        a.marker.setLatLng([a.lat, a.lng]);
-      });
-
-      supplies.forEach(s => {
-        if (s.collected || map.distance([lat, lng], [s.lat, s.lng]) >= 16) return;
-        s.collected = true; map.removeLayer(s.marker);
-        if (player.nature === 'Humano' && player.hClass === 'Civil') { player.inv.comida++; player.inv.kit++; toast('Recogiste Comida y Kit Médico'); }
-        else if (player.nature === 'Humano') { player.inv.pistolAmmo += 7; player.inv.rifleAmmo += 15; player.inv.botiquin++; toast('Recogiste Munición y Botiquín'); }
-        else { player.secondary = Math.min(100, player.secondary + 25); toast('Energía sobrenatural restaurada'); }
-        updateHUD();
-      });
-
-      npcs.forEach(n => {
-        if (n.defeated) return;
-        const d = map.distance([lat, lng], [n.lat, n.lng]);
-        if (d <= 22 && !activeEnc && !dismissed.has(n.id)) openEncounter(n, false);
-        else if (d > 30) { dismissed.delete(n.id); if (activeEnc?.id === n.id) closeEncounter(); }
-      });
+      if (checkEncounters && !activeNpc) {
+        npcs.forEach(npc => {
+          if (npc.status === 'neutral') {
+            const dist = map.distance([player.lat, player.lng], [npc.lat, npc.lng]);
+            if (dist <= 45) openEncounter(npc);
+          }
+        });
+      }
     }
 
-    function openEncounter(npc, manual) {
-      const d = map.distance([player.lat, player.lng], [npc.lat, npc.lng]);
-      if (manual && d > 35) return toast('Acércate más por la calle para interactuar');
-      activeEnc = npc;
+    function usePower1() {
+      if (cd1 > 0) return;
+      if (player.energy < 20) return toast('⚡ Energía insuficiente');
+      player.energy -= 20;
+      cd1 = 8;
+      $('btn-power-1').classList.add('active');
+
+      if (player.race === 'Humano') {
+        player.hp = Math.min(100, player.hp + 30);
+        toast('🛡️ Escudo Táctico: +30 Salud');
+      } else if (player.race === 'Celestial') {
+        rangeCircle.setRadius(100);
+        setTimeout(() => rangeCircle.setRadius(55), 5000);
+        toast('✨ Vuelo activado: Visión ampliada');
+      } else if (player.race === 'Oscuro') {
+        toast('🌑 Velo Nocturno: Sigilo activo');
+      }
+      updateHUD();
+    }
+
+    function usePower2() {
+      if (cd2 > 0) return;
+      if (player.energy < 25) return toast('⚡ Energía insuficiente');
+      player.energy -= 25;
+      cd2 = 5;
+      $('btn-power-2').classList.add('active');
+
+      const jumpLat = player.lat + (lastDir.y * -0.00065);
+      const jumpLng = player.lng + (lastDir.x * 0.00065);
+      movePlayer(jumpLat, jumpLng, true);
+      toast(`⚡ ${RACES[player.race].p2} ejecutado`);
+      updateHUD();
+    }
+
+    setInterval(() => {
+      if (player.energy < 100) player.energy = Math.min(100, player.energy + 2);
+      if (cd1 > 0) {
+        cd1--;
+        $('btn-power-1').innerText = cd1 > 0 ? `${RACES[player.race].p1}: ${cd1}s` : `${RACES[player.race].p1}: Listo`;
+        if (cd1 === 0) $('btn-power-1').classList.remove('active');
+      }
+      if (cd2 > 0) {
+        cd2--;
+        $('btn-power-2').innerText = cd2 > 0 ? `${RACES[player.race].p2}: ${cd2}s` : `${RACES[player.race].p2}: Listo`;
+        if (cd2 === 0) $('btn-power-2').classList.remove('active');
+      }
+      updateHUD();
+    }, 1000);
+
+    function openEncounter(npc) {
+      activeNpc = npc;
       $('chat-name').innerText = npc.name;
-      $('chat-sub').innerText = `${npc.role} · A ${Math.round(d)}m`;
-      $('btn-friend').innerText = npc.allied ? 'Aliado Activo' : 'Amistad / Alianza';
-      $('btn-friend').disabled = npc.allied;
-      renderChat();
+      $('chat-race').innerText = `${npc.race} · Nv.${npc.lvl}`;
+      $('chat-messages').innerHTML = `
+        <div class="msg-sys">Encuentro cercano con ${npc.name}</div>
+        <div class="msg-bubble msg-them">Hola ${player.name}, veo que eres un ${player.race}. ¿Qué buscas por aquí?</div>
+      `;
       $('encounter-modal').style.display = 'flex';
     }
 
     function closeEncounter() {
-      if (activeEnc) dismissed.add(activeEnc.id);
-      activeEnc = null; $('encounter-modal').style.display = 'none';
+      $('encounter-modal').style.display = 'none';
+      activeNpc = null;
     }
 
-    function renderChat() {
-      const box = $('chat-messages');
-      box.innerHTML = activeEnc.chat.map(m => `<div class="msg-bubble msg-${m.s}">${m.t}</div>`).join('');
-      box.scrollTop = box.scrollHeight;
+    function sendChatMsg() {
+      const input = $('chat-input');
+      const txt = input.value.trim();
+      if (!txt || !activeNpc) return;
+      $('chat-messages').innerHTML += `<div class="msg-bubble msg-me">${txt}</div>`;
+      input.value = '';
+      setTimeout(() => {
+        if (!activeNpc) return;
+        $('chat-messages').innerHTML += `<div class="msg-bubble msg-them">Entiendo... ¿Seremos aliados o rivales?</div>`;
+        $('chat-messages').scrollTop = $('chat-messages').scrollHeight;
+      }, 500);
     }
 
-    function sendChat() {
-      const txt = $('chat-input').value.trim();
-      if (!activeEnc || !txt) return;
-      activeEnc.chat.push({ s: 'me', t: txt }); $('chat-input').value = ''; renderChat();
-      const replies = ['Las calles no son seguras para andar solo.', '¿Planeas unir fuerzas o buscar problemas?', 'Vi movimiento entre los edificios destruidos.', 'Decide rápido: ¿alianza o conflicto?'];
-      setTimeout(() => { if (activeEnc) { activeEnc.chat.push({ s: 'them', t: replies[Math.floor(Math.random() * 4)] }); renderChat(); } }, 500);
-    }
-
-    function handleFriend() {
-      if (!activeEnc || activeEnc.allied) return;
-      if (player.allies.length >= 2) { activeEnc.chat.push({ s: 'sys', t: 'Máximo de 2 aliados alcanzado.' }); return renderChat(); }
-      activeEnc.allied = true; player.allies.push(activeEnc);
-      if (player.nature === 'Humano') player.secondary = Math.min(100, player.secondary + 15);
-      activeEnc.chat.push({ s: 'them', t: '¡Acepto! Caminaré contigo.' }, { s: 'sys', t: `${activeEnc.name} se unió (${player.allies.length}/2).` });
-      $('btn-friend').innerText = 'Aliado Activo'; $('btn-friend').disabled = true;
-      renderChat(); updateHUD();
-    }
-
-    function handleConflict() {
-      if (!activeEnc) return;
-      const t = activeEnc;
-      if (t.allied) { t.allied = false; player.allies = player.allies.filter(a => a.id !== t.id); }
-      if (player.nature === 'Humano') {
-        player.secondary = Math.max(0, player.secondary - 20);
-        if (player.hClass === 'Defensor') {
-          if (player.inv.pistolAmmo >= 3) player.inv.pistolAmmo -= 3;
-          else if (player.inv.rifleAmmo >= 5) player.inv.rifleAmmo -= 5;
-          else { t.chat.push({ s: 'sys', t: '¡Sin munición! Recibes daño.' }); player.health = Math.max(0, player.health - 25); renderChat(); return updateHUD(); }
-        }
+    function resolveEncounter(type) {
+      if (!activeNpc) return;
+      if (type === 'ally') {
+        activeNpc.status = 'ally';
+        player.allies++;
+        toast(`🤝 ${activeNpc.name} ahora es tu aliado`);
       } else {
-        if (player.secondary < 20) { t.chat.push({ s: 'sys', t: 'Energía insuficiente para atacar.' }); return renderChat(); }
-        player.secondary -= 20;
+        activeNpc.status = 'defeated';
+        player.hp = Math.max(15, player.hp - 15);
+        player.lvl++;
+        toast(`⚔️ ¡Derrotaste a ${activeNpc.name}! Subiste a Nv.${player.lvl}`);
+        map.removeLayer(activeNpc.marker);
       }
-      const dmg = Math.max(4, 18 - player.allies.length * 6);
-      player.health = Math.max(0, player.health - dmg);
-      t.defeated = true; map.removeLayer(t.marker);
-      player.xp += 50;
-      if (player.xp >= player.level * 100) { player.xp = 0; player.level++; player.health = 100; player.secondary = 100; toast(`¡Subiste a Nivel ${player.level}!`); shadowCircle?.setRadius(player.level * 5); }
-      updateHUD(); toast(`¡Conflicto ganado contra ${t.name}! (-${dmg} Salud)`); closeEncounter();
-    }
-
-    function setupPowers() {
-      const bar = $('powers-bar'); bar.innerHTML = '';
-      const addBtn = (text, id, fn) => {
-        const b = document.createElement('button'); b.className = 'power-btn'; if (id) b.id = id; b.innerText = text; b.onclick = () => fn(b); bar.appendChild(b);
-      };
-      if (player.nature === 'Otro Ser') {
-        addBtn('Vuelo: 0m', 'btn-fly', b => {
-          const levels = [0, 4, 8];
-          player.altitude = levels[(levels.indexOf(player.altitude) + 1) % 3];
-          b.innerText = `Vuelo: ${player.altitude}m`; b.classList.toggle('active', player.altitude > 0);
-          playerMarker.setIcon(getPlayerIcon());
-        });
-        if (player.oType === 'Oscuro') addBtn(`Paso Sombrío (${player.level * 5}m)`, 'btn-shadow', () => toggleShadow(!player.shadowStep));
-        else addBtn('Curación de Luz', null, () => {
-          if (player.secondary < 20 || player.health >= 100) return toast('Salud llena o energía insuficiente');
-          player.secondary -= 20; player.health = Math.min(100, player.health + 30); updateHUD(); toast('Salud restaurada');
-        });
-      } else {
-        addBtn('Usar Suministro Médico', null, () => {
-          if (player.hClass === 'Civil' && (player.inv.kit > 0 || player.inv.comida > 0)) {
-            player.inv.kit > 0 ? player.inv.kit-- : player.inv.comida--;
-            player.health = Math.min(100, player.health + 30); updateHUD(); toast('Salud recuperada');
-          } else if (player.hClass === 'Defensor' && player.inv.botiquin > 0) {
-            player.inv.botiquin--; player.health = Math.min(100, player.health + 40); updateHUD(); toast('Botiquín utilizado');
-          } else toast('No tienes suministros médicos');
-        });
-      }
-    }
-
-    function toggleShadow(state) {
-      player.shadowStep = state;
-      const b = $('btn-shadow');
-      if (b) { b.classList.toggle('active', state); b.innerText = `Paso Sombrío (${player.level * 5}m)`; }
-      if (state) {
-        shadowCircle = shadowCircle || L.circle([player.lat, player.lng], { radius: player.level * 5, color: '#a855f7', fillOpacity: 0.25 }).addTo(map);
-        shadowCircle.setLatLng([player.lat, player.lng]).setRadius(player.level * 5);
-        toast('Toca dentro del círculo morado para teletransportarte');
-      } else if (shadowCircle) { map.removeLayer(shadowCircle); shadowCircle = null; }
+      updateHUD();
+      closeEncounter();
     }
 
     function updateHUD() {
-      $('hud-name').innerText = `${player.name} (${player.age})`;
-      $('hud-role').innerText = player.nature === 'Humano' ? `Humano · ${player.hClass} · ${player.identity}` : `Otro Ser · ${player.oType} · ${player.oForm}`;
-      $('hud-lvl').innerText = `Nv.${player.level}`;
-      $('hud-allies').innerText = `Aliados ${player.allies.length}/2`;
-      $('line-secondary').style.background = player.nature === 'Humano' ? '#38bdf8' : (player.oType === 'Oscuro' ? '#a855f7' : '#facc15');
-      $('hud-inv').innerText = player.nature === 'Humano'
-        ? (player.hClass === 'Civil' ? `Comida:${player.inv.comida} | Kit:${player.inv.kit} | Herr:${player.inv.herramientas}` : `Corta:${player.inv.pistolAmmo} | Rifle:${player.inv.rifleAmmo} | Bot:${player.inv.botiquin}`)
-        : `Energía Sobrenatural: ${player.secondary}%`;
-      $('line-health').style.width = `${player.health}%`;
-      $('line-secondary').style.width = `${player.secondary}%`;
+      $('line-health').style.width = player.hp + '%';
+      $('line-secondary').style.width = player.energy + '%';
+      $('hud-lvl').innerText = `Nv.${player.lvl}`;
+      $('hud-allies').innerText = `Aliados ${player.allies}/2`;
+      $('hud-energy').innerText = `Energía Sobrenatural: ${player.energy}%`;
     }
 
-    function initJoystick() {
-      const zone = $('joystick-zone'), knob = $('joystick-knob');
-      let active = false, dx = 0, dy = 0;
-      const move = (cx, cy) => {
-        const r = zone.getBoundingClientRect(), max = 36;
-        let x = cx - (r.left + r.width / 2), y = cy - (r.top + r.height / 2), dist = Math.hypot(x, y);
-        if (dist > max) { x = (x / dist) * max; y = (y / dist) * max; }
-        knob.style.transform = `translate(${x}px, ${y}px)`; dx = x / max; dy = y / max;
-      };
-      zone.onpointerdown = e => { active = true; zone.setPointerCapture(e.pointerId); move(e.clientX, e.clientY); };
-      zone.onpointermove = e => { if (active) move(e.clientX, e.clientY); };
-      zone.onpointerup = zone.onpointercancel = () => { active = false; dx = dy = 0; knob.style.transform = 'translate(0,0)'; };
-      setInterval(() => { if (active && (Math.abs(dx) > 0.08 || Math.abs(dy) > 0.08)) movePlayer(player.lat - dy * 0.000018, player.lng + dx * 0.000018, true); }, 50);
-    }
+    const joyZone = $('joystick-zone'), joyKnob = $('joystick-knob');
+    let active = false, dx = 0, dy = 0, lastDir = { x: 0, y: -1 };
 
-    function toast(msg) {
-      const t = $('toast'); t.innerText = msg; t.style.display = 'block';
-      clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2400);
-    }
-  </script>
-</body>
-</<html><button></button></html>>
-  <!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Eternidad - RPG Geolocalizado</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: system-ui, sans-serif; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0d12; color: #f1f5f9; }
-    #creation-screen { position: fixed; inset: 0; z-index: 9999; background: linear-gradient(160deg, #0b0e14, #161b26); padding: 16px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto; }
-    .title-header { text-align: center; margin-bottom: 10px; }
-    .title-header h1 { font-size: 26px; letter-spacing: 4px; color: #38bdf8; text-shadow: 0 0 12px rgba(56,189,248,.5); }
-    .title-header p { font-size: 12px; color: #94a3b8; }
-    .form-group { margin-bottom: 10px; background: rgba(30,41,59,.65); border: 1px solid #334155; border-radius: 10px; padding: 10px; }
-    .form-group label { display: block; font-size: 11px; text-transform: uppercase; color: #94a3b8; margin-bottom: 5px; font-weight: 700; }
-    .row-inputs { display: flex; gap: 8px; }
-    input[type="text"], input[type="number"] { width: 100%; padding: 9px; border-radius: 7px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; user-select: text; }
-    input[type="color"] { width: 55px; height: 38px; border: none; background: transparent; cursor: pointer; }
-    .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .choice-btn { padding: 9px 6px; border-radius: 7px; border: 1px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .choice-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; box-shadow: 0 0 10px rgba(56,189,248,.4); }
-    .class-desc { margin-top: 7px; font-size: 11px; color: #e2e8f0; background: #0f172a; padding: 7px; border-radius: 6px; border-left: 3px solid #38bdf8; }
-    #start-game-btn { width: 100%; padding: 13px; border-radius: 10px; border: none; background: linear-gradient(90deg, #0284c7, #6366f1); color: #fff; font-size: 15px; font-weight: 800; text-transform: uppercase; cursor: pointer; }
-    #map { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; background: #0a0c10; }
-    .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(135%) saturate(30%); }
-    .leaflet-control-attribution, .leaflet-control-zoom { display: none !important; }
-    #top-status-lines { position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; display: flex; flex-direction: column; gap: 2px; background: #020617; }
-    .status-line-track { width: 100%; height: 6px; background: #1e293b; }
-    .status-line-fill { height: 100%; width: 100%; transition: width .25s; }
-    #line-health { background: linear-gradient(90deg, #ef4444, #22c55e); }
-    #line-secondary { background: #38bdf8; }
-    #hud-panel { position: fixed; top: 16px; left: 10px; right: 10px; z-index: 900; background: rgba(15,23,42,.85); backdrop-filter: blur(6px); border: 1px solid rgba(71,85,105,.7); border-radius: 12px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-    .hud-left h2 { font-size: 14px; }
-    .hud-left span, .hud-inv { font-size: 11px; color: #94a3b8; }
-    .hud-right { text-align: right; }
-    .badge-lvl { display: inline-block; background: #0284c7; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
-    #powers-bar { position: fixed; bottom: 24px; left: 14px; z-index: 900; display: flex; flex-direction: column; gap: 8px; }
-    .power-btn { padding: 10px 13px; border-radius: 10px; border: 1px solid #475569; background: rgba(15,23,42,.9); color: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .power-btn.active { border-color: #a855f7; background: rgba(88,28,135,.9); }
-    #joystick-zone { position: fixed; bottom: 22px; right: 20px; width: 115px; height: 115px; border-radius: 50%; background: rgba(30,41,59,.45); border: 2px solid rgba(148,163,184,.4); z-index: 900; touch-action: none; display: flex; align-items: center; justify-content: center; }
-    #joystick-knob { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #38bdf8, #0284c7); box-shadow: 0 0 12px rgba(56,189,248,.7); pointer-events: none; }
-    #encounter-modal { position: fixed; bottom: 148px; left: 12px; right: 12px; z-index: 1100; background: #0f172a; border: 2px solid #38bdf8; border-radius: 16px; display: none; flex-direction: column; overflow: hidden; }
-    .chat-header, .chat-input-row { background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .chat-target-info { display: flex; align-items: center; gap: 8px; }
-    .online-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
-    .chat-target-name { font-size: 14px; font-weight: 700; }
-    .chat-target-sub { font-size: 11px; color: #94a3b8; }
-    .close-chat-btn { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; }
-    .chat-messages { height: 130px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #0b1120; }
-    .msg-bubble { max-width: 82%; padding: 7px 11px; border-radius: 12px; font-size: 12.5px; }
-    .msg-them { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
-    .msg-me { align-self: flex-end; background: #0284c7; }
-    .msg-sys { align-self: center; background: rgba(51,65,85,.5); font-size: 11px; padding: 4px 9px; border-radius: 8px; }
-    .send-msg-btn { padding: 7px 12px; border-radius: 8px; border: none; background: #38bdf8; color: #0f172a; font-weight: 800; cursor: pointer; }
-    .action-buttons-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 10px; }
-    .btn-amistad, .btn-conflicto { padding: 9px; border-radius: 8px; border: none; color: #fff; font-weight: 700; cursor: pointer; }
-    .btn-amistad { background: #16a34a; }
-    .btn-conflicto { background: #dc2626; }
-    #toast { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); z-index: 1200; background: rgba(15,23,42,.95); border: 1px solid #38bdf8; padding: 6px 14px; border-radius: 20px; font-size: 12px; display: none; }
-  </style>
-</head>
-<body>
-
-  <div id="creation-screen">
-    <div>
-      <div class="title-header"><h1>ETERNIDAD</h1><p>Supervivencia y Exploración Geolocalizada</p></div>
-      <div class="form-group">
-        <label>Identificación del Viajero</label>
-        <div class="row-inputs">
-          <input type="text" id="p-name" placeholder="Tu nombre..." maxlength="16" value="Kael">
-          <input type="number" id="p-age" min="12" max="99" value="24" style="width: 85px;">
-          <input type="color" id="p-color" value="#38bdf8">
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Naturaleza del Ser</label>
-        <div class="btn-grid">
-          <button class="choice-btn active" onclick="setOpt('nature','Humano',this)">HUMANO</button>
-          <button class="choice-btn" onclick="setOpt('nature','Otro Ser',this)">OTRO SER</button>
-        </div>
-      </div>
-      <div id="human-options">
-        <div class="form-group">
-          <label>Identidad</label>
-          <div class="btn-grid-3">
-            <button class="choice-btn active" onclick="setOpt('identity','Hombre',this)">Hombre</button>
-            <button class="choice-btn" onclick="setOpt('identity','Mujer',this)">Mujer</button>
-            <button class="choice-btn" onclick="setOpt('identity','Elle',this)">Elle</button>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Clase Humana</label>
-          <div class="btn-grid">
-            <button class="choice-btn active" onclick="setOpt('hClass','Civil',this)">Civil</button>
-            <button class="choice-btn" onclick="setOpt('hClass','Defensor',this)">Defensor (Soldado)</button>
-          </div>
-          <div class="class-desc" id="human-class-desc">Mochila inicial: Comida (energía/salud), Kit Médico y Herramientas.</div>
-        </div>
-      </div>
-      <div id="other-options" style="display:none;">
-        <div class="form-group">
-          <label>Naturaleza Sobrenatural</label>
-          <div class="btn-grid">
-            <button class="choice-btn active" onclick="setOpt('oType','De Luz',this)">De Luz</button>
-            <button class="choice-btn" onclick="setOpt('oType','Oscuro',this)">Oscuro</button>
-          </div>
-          <div class="class-desc" id="other-type-desc">Habilidades de curación, combate contra oscuros y vuelo bajo (0m, 4m, 8m).</div>
-        </div>
-        <div class="form-group">
-          <label>Forma / Manifestación</label>
-          <div class="btn-grid-3" id="other-forms-grid"></div>
-        </div>
-      </div>
-    </div>
-    <button id="start-game-btn" onclick="startGame()">Entrar al Mundo</button>
-  </div>
-
-  <div id="top-status-lines">
-    <div class="status-line-track"><div class="status-line-fill" id="line-health"></div></div>
-    <div class="status-line-track"><div class="status-line-fill" id="line-secondary"></div></div>
-  </div>
-
-  <div id="hud-panel">
-    <div class="hud-left"><h2 id="hud-name"></h2><span id="hud-role"></span></div>
-    <div class="hud-right">
-      <span class="badge-lvl" id="hud-lvl"></span>
-      <span class="badge-lvl" style="background:#334155;" id="hud-allies"></span>
-      <div class="hud-inv" id="hud-inv"></div>
-    </div>
-  </div>
-
-  <div id="toast"></div>
-  <div id="map"></div>
-  <div id="powers-bar"></div>
-  <div id="joystick-zone"><div id="joystick-knob"></div></div>
-
-  <div id="encounter-modal">
-    <div class="chat-header">
-      <div class="chat-target-info">
-        <div class="online-dot"></div>
-        <div><div class="chat-target-name" id="chat-name"></div><div class="chat-target-sub" id="chat-sub"></div></div>
-      </div>
-      <button class="close-chat-btn" onclick="closeEncounter()">✕</button>
-    </div>
-    <div class="chat-messages" id="chat-messages"></div>
-    <div class="chat-input-row">
-      <input type="text" id="chat-input" placeholder="Escribe un mensaje..." onkeypress="if(event.key==='Enter') sendChat()">
-      <button class="send-msg-btn" onclick="sendChat()">Enviar</button>
-    </div>
-    <div class="action-buttons-bar">
-      <button class="btn-amistad" id="btn-friend" onclick="handleFriend()">Amistad</button>
-      <button class="btn-conflicto" onclick="handleConflict()">Conflicto</button>
-    </div>
-  </div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script>
-    const $ = id => document.getElementById(id);
-    const player = {
-      name: 'Kael', age: 24, color: '#38bdf8', nature: 'Humano', identity: 'Hombre', hClass: 'Civil',
-      oType: 'De Luz', oForm: 'Masculino', level: 1, xp: 0, health: 100, secondary: 50, altitude: 0,
-      shadowStep: false, lat: 19.5438, lng: -96.9102, allies: [],
-      inv: { comida: 2, kit: 1, herramientas: 1, pistolAmmo: 13, rifleAmmo: 30, botiquin: 1 }
-    };
-    let map, playerMarker, shadowCircle, ruinsLayer, activeEnc = null;
-    const npcs = [], supplies = [], dismissed = new Set();
-
-    function setOpt(key, val, btn) {
-      player[key] = val;
-      btn.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      if (key === 'nature') {
-        $('human-options').style.display = val === 'Humano' ? 'block' : 'none';
-        $('other-options').style.display = val === 'Otro Ser' ? 'block' : 'none';
-        if (val === 'Otro Ser') renderOtherForms();
-      } else if (key === 'hClass') {
-        $('human-class-desc').innerText = val === 'Civil'
-          ? 'Mochila inicial: Comida (energía/salud), Kit Médico y Herramientas.'
-          : 'Armamento ligero: Arma corta (13 balas), Rifle (30 balas) y 1 Botiquín Médico.';
-      } else if (key === 'oType') {
-        $('other-type-desc').innerText = val === 'De Luz'
-          ? 'Habilidades de curación, combate contra oscuros y vuelo bajo (0m, 4m, 8m).'
-          : 'Vuelo bajo y Paso Sombrío (teletransporte en radio de nivel × 5 metros).';
-        renderOtherForms();
-      }
-    }
-
-    function renderOtherForms() {
-      const forms = player.oType === 'De Luz' ? ['Masculino', 'Femenino', 'Hermafrodita'] : ['Macho', 'Hembra', 'Hermafrodita'];
-      player.oForm = forms[0];
-      $('other-forms-grid').innerHTML = forms.map((f, i) =>
-        `<button class="choice-btn ${i===0?'active':''}" onclick="setOpt('oForm','${f}',this)">${f}</button>`
-      ).join('');
-    }
-
-    function startGame() {
-      player.name = $('p-name').value.trim() || 'Kael';
-      player.age = parseInt($('p-age').value, 10) || 24;
-      player.color = $('p-color').value;
-      player.secondary = player.nature === 'Otro Ser' ? 100 : 50;
-      $('creation-screen').style.display = 'none';
-      initMap(); setupPowers(); updateHUD(); initJoystick();
-    }
-
-    function initMap() {
-      map = L.map('map', { center: [player.lat, player.lng], zoom: 18, zoomControl: false, attributionControl: false });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      setTimeout(() => map.invalidateSize(), 100);
-      ruinsLayer = L.layerGroup().addTo(map);
-      playerMarker = L.marker([player.lat, player.lng], { icon: getPlayerIcon(), zIndexOffset: 1000 }).addTo(map);
-      spawnEntities(player.lat, player.lng);
-      fetchRuins(player.lat, player.lng);
-
-      if ('geolocation' in navigator) {
-        navigator.geolocation.watchPosition(p => {
-          const d = map.distance([player.lat, player.lng], [p.coords.latitude, p.coords.longitude]);
-          if (d > 1.5) {
-            movePlayer(p.coords.latitude, p.coords.longitude, true);
-            if (d > 120) fetchRuins(p.coords.latitude, p.coords.longitude);
-          }
-        }, () => toast('GPS en modo simulación con Joystick'), { enableHighAccuracy: true });
-      }
-
-      map.on('click', e => {
-        if (!player.shadowStep) return;
-        const maxD = player.level * 5;
-        if (map.distance([player.lat, player.lng], [e.latlng.lat, e.latlng.lng]) > maxD) return toast(`Fuera de rango (Máx ${maxD}m)`);
-        if (player.secondary < 15) return toast('Energía insuficiente para Paso Sombrío');
-        player.secondary -= 15;
-        movePlayer(e.latlng.lat, e.latlng.lng, true);
-        toggleShadow(false); updateHUD(); toast('¡Paso Sombrío ejecutado!');
-      });
-    }
-
-    async function fetchRuins(lat, lng) {
-      ruinsLayer.clearLayers();
-      const svgs = [
-        `<polygon points="4,32 4,10 14,15 20,7 32,14 32,32" fill="#1e293b" stroke="#475569" stroke-width="1.5"/><path d="M12,15 L15,24 L11,29 M24,13 L21,21 L25,27" stroke="#0f172a" stroke-width="2" fill="none"/>`,
-        `<polygon points="5,32 5,13 18,9 31,16 31,32" fill="#172033" stroke="#64748b" stroke-width="1.5"/><line x1="18" y1="9" x2="27" y2="5" stroke="#94a3b8" stroke-width="1.5"/>`,
-        `<path d="M3,32 L3,16 L11,12 L16,19 L23,11 L33,17 L33,32 Z" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>`
-      ];
-      try {
-        const q = `[out:json][timeout:10];way["building"](around:260,${lat},${lng});out center 65;`;
-        const data = await (await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q))).json();
-        (data.elements || []).forEach((el, i) => {
-          if (!el.center) return;
-          const icon = L.divIcon({ className: '', html: `<svg width="34" height="34" viewBox="0 0 36 36">${svgs[i % 3]}</svg>`, iconSize: [34, 34], iconAnchor: [17, 17] });
-          L.marker([el.center.lat, el.center.lon], { icon, interactive: false }).addTo(ruinsLayer);
-        });
-      } catch {}
-    }
-
-    function getPlayerIcon() {
-      const lift = player.altitude * 2.2, scale = Math.max(0.45, 1 - player.altitude * 0.05);
-      return L.divIcon({
-        className: '', iconSize: [44, 44], iconAnchor: [22, 22],
-        html: `<div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
-          <div style="position:absolute;bottom:4px;width:22px;height:8px;background:rgba(0,0,0,.65);border-radius:50%;transform:scale(${scale});"></div>
-          <div style="transform:translateY(-${lift}px);transition:.2s;width:26px;height:26px;border-radius:50%;background:${player.color};border:2.5px solid #fff;box-shadow:0 0 14px ${player.color};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#0f172a;">${player.name.charAt(0).toUpperCase()}</div>
-        </div>`
-      });
-    }
-
-    function spawnEntities(lat, lng) {
-      const data = [
-        ['npc1', 'Lyra', 'Superviviente', '#22c55e', '¡Cuidado en esta calle! ¿Buscas refugio o suministros?', 0.00028, 0.00022],
-        ['npc2', 'Vaelen', 'Otro Ser · Oscuro', '#a855f7', 'Las sombras dominan este sector... ¿Qué haces aquí?', -0.00032, 0.00018],
-        ['npc3', 'Soren', 'Defensor Errante', '#f59e0b', 'Mantén la guardia alta. Quedan pocos aliados en pie.', 0.00015, -0.00035],
-        ['npc4', 'Aurelia', 'Otro Ser · De Luz', '#fde047', 'Siento una presencia cercana. ¿Vienes en paz?', -0.00025, -0.00026]
-      ];
-      data.forEach(([id, name, role, color, greeting, dLat, dLng]) => {
-        const icon = L.divIcon({
-          className: '', iconSize: [34, 42], iconAnchor: [17, 30],
-          html: `<div style="text-align:center;width:70px;margin-left:-18px;"><div style="font-size:10px;font-weight:700;background:rgba(15,23,42,.8);padding:1px 5px;border-radius:4px;margin-bottom:2px;border:1px solid ${color};">${name}</div><div style="width:22px;height:22px;margin:0 auto;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 10px ${color};"></div></div>`
-        });
-        const marker = L.marker([lat + dLat, lng + dLng], { icon }).addTo(map);
-        const npc = { id, name, role, lat: lat + dLat, lng: lng + dLng, marker, allied: false, defeated: false, chat: [{ s: 'them', t: greeting }] };
-        marker.on('click', () => openEncounter(npc, true));
-        npcs.push(npc);
-      });
-
-      [[0.00018, -0.00015, '#10b981'], [-0.00019, 0.00028, '#f97316']].forEach(([dLat, dLng, color]) => {
-        const icon = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9], html: `<div style="width:18px;height:18px;background:${color};border:2px solid #fff;border-radius:4px;box-shadow:0 0 8px ${color};"></div>` });
-        supplies.push({ lat: lat + dLat, lng: lng + dLng, marker: L.marker([lat + dLat, lng + dLng], { icon }).addTo(map), collected: false });
-      });
-    }
-
-    function movePlayer(lat, lng, pan = false) {
-      player.lat = lat; player.lng = lng;
-      playerMarker?.setLatLng([lat, lng]);
-      if (pan) map?.panTo([lat, lng], { animate: false });
-      shadowCircle?.setLatLng([lat, lng]);
-
-      player.allies.forEach((a, i) => {
-        a.lat = lat - 0.00008 * (i + 1); a.lng = lng - 0.00008 * (i + 1);
-        a.marker.setLatLng([a.lat, a.lng]);
-      });
-
-      supplies.forEach(s => {
-        if (s.collected || map.distance([lat, lng], [s.lat, s.lng]) >= 16) return;
-        s.collected = true; map.removeLayer(s.marker);
-        if (player.nature === 'Humano' && player.hClass === 'Civil') { player.inv.comida++; player.inv.kit++; toast('Recogiste Comida y Kit Médico'); }
-        else if (player.nature === 'Humano') { player.inv.pistolAmmo += 7; player.inv.rifleAmmo += 15; player.inv.botiquin++; toast('Recogiste Munición y Botiquín'); }
-        else { player.secondary = Math.min(100, player.secondary + 25); toast('Energía sobrenatural restaurada'); }
-        updateHUD();
-      });
-
-      npcs.forEach(n => {
-        if (n.defeated) return;
-        const d = map.distance([lat, lng], [n.lat, n.lng]);
-        if (d <= 22 && !activeEnc && !dismissed.has(n.id)) openEncounter(n, false);
-        else if (d > 30) { dismissed.delete(n.id); if (activeEnc?.id === n.id) closeEncounter(); }
-      });
-    }
-
-    function openEncounter(npc, manual) {
-      const d = map.distance([player.lat, player.lng], [npc.lat, npc.lng]);
-      if (manual && d > 35) return toast('Acércate más por la calle para interactuar');
-      activeEnc = npc;
-      $('chat-name').innerText = npc.name;
-      $('chat-sub').innerText = `${npc.role} · A ${Math.round(d)}m`;
-      $('btn-friend').innerText = npc.allied ? 'Aliado Activo' : 'Amistad / Alianza';
-      $('btn-friend').disabled = npc.allied;
-      renderChat();
-      $('encounter-modal').style.display = 'flex';
-    }
-
-    function closeEncounter() {
-      if (activeEnc) dismissed.add(activeEnc.id);
-      activeEnc = null; $('encounter-modal').style.display = 'none';
-    }
-
-    function renderChat() {
-      const box = $('chat-messages');
-      box.innerHTML = activeEnc.chat.map(m => `<div class="msg-bubble msg-${m.s}">${m.t}</div>`).join('');
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function sendChat() {
-      const txt = $('chat-input').value.trim();
-      if (!activeEnc || !txt) return;
-      activeEnc.chat.push({ s: 'me', t: txt }); $('chat-input').value = ''; renderChat();
-      const replies = ['Las calles no son seguras para andar solo.', '¿Planeas unir fuerzas o buscar problemas?', 'Vi movimiento entre los edificios destruidos.', 'Decide rápido: ¿alianza o conflicto?'];
-      setTimeout(() => { if (activeEnc) { activeEnc.chat.push({ s: 'them', t: replies[Math.floor(Math.random() * 4)] }); renderChat(); } }, 500);
-    }
-
-    function handleFriend() {
-      if (!activeEnc || activeEnc.allied) return;
-      if (player.allies.length >= 2) { activeEnc.chat.push({ s: 'sys', t: 'Máximo de 2 aliados alcanzado.' }); return renderChat(); }
-      activeEnc.allied = true; player.allies.push(activeEnc);
-      if (player.nature === 'Humano') player.secondary = Math.min(100, player.secondary + 15);
-      activeEnc.chat.push({ s: 'them', t: '¡Acepto! Caminaré contigo.' }, { s: 'sys', t: `${activeEnc.name} se unió (${player.allies.length}/2).` });
-      $('btn-friend').innerText = 'Aliado Activo'; $('btn-friend').disabled = true;
-      renderChat(); updateHUD();
-    }
-
-    function handleConflict() {
-      if (!activeEnc) return;
-      const t = activeEnc;
-      if (t.allied) { t.allied = false; player.allies = player.allies.filter(a => a.id !== t.id); }
-      if (player.nature === 'Humano') {
-        player.secondary = Math.max(0, player.secondary - 20);
-        if (player.hClass === 'Defensor') {
-          if (player.inv.pistolAmmo >= 3) player.inv.pistolAmmo -= 3;
-          else if (player.inv.rifleAmmo >= 5) player.inv.rifleAmmo -= 5;
-          else { t.chat.push({ s: 'sys', t: '¡Sin munición! Recibes daño.' }); player.health = Math.max(0, player.health - 25); renderChat(); return updateHUD(); }
-        }
-      } else {
-        if (player.secondary < 20) { t.chat.push({ s: 'sys', t: 'Energía insuficiente para atacar.' }); return renderChat(); }
-        player.secondary -= 20;
-      }
-      const dmg = Math.max(4, 18 - player.allies.length * 6);
-      player.health = Math.max(0, player.health - dmg);
-      t.defeated = true; map.removeLayer(t.marker);
-      player.xp += 50;
-      if (player.xp >= player.level * 100) { player.xp = 0; player.level++; player.health = 100; player.secondary = 100; toast(`¡Subiste a Nivel ${player.level}!`); shadowCircle?.setRadius(player.level * 5); }
-      updateHUD(); toast(`¡Conflicto ganado contra ${t.name}! (-${dmg} Salud)`); closeEncounter();
-    }
-
-    function setupPowers() {
-      const bar = $('powers-bar'); bar.innerHTML = '';
-      const addBtn = (text, id, fn) => {
-        const b = document.createElement('button'); b.className = 'power-btn'; if (id) b.id = id; b.innerText = text; b.onclick = () => fn(b); bar.appendChild(b);
-      };
-      if (player.nature === 'Otro Ser') {
-        addBtn('Vuelo: 0m', 'btn-fly', b => {
-          const levels = [0, 4, 8];
-          player.altitude = levels[(levels.indexOf(player.altitude) + 1) % 3];
-          b.innerText = `Vuelo: ${player.altitude}m`; b.classList.toggle('active', player.altitude > 0);
-          playerMarker.setIcon(getPlayerIcon());
-        });
-        if (player.oType === 'Oscuro') addBtn(`Paso Sombrío (${player.level * 5}m)`, 'btn-shadow', () => toggleShadow(!player.shadowStep));
-        else addBtn('Curación de Luz', null, () => {
-          if (player.secondary < 20 || player.health >= 100) return toast('Salud llena o energía insuficiente');
-          player.secondary -= 20; player.health = Math.min(100, player.health + 30); updateHUD(); toast('Salud restaurada');
-        });
-      } else {
-        addBtn('Usar Suministro Médico', null, () => {
-          if (player.hClass === 'Civil' && (player.inv.kit > 0 || player.inv.comida > 0)) {
-            player.inv.kit > 0 ? player.inv.kit-- : player.inv.comida--;
-            player.health = Math.min(100, player.health + 30); updateHUD(); toast('Salud recuperada');
-          } else if (player.hClass === 'Defensor' && player.inv.botiquin > 0) {
-            player.inv.botiquin--; player.health = Math.min(100, player.health + 40); updateHUD(); toast('Botiquín utilizado');
-          } else toast('No tienes suministros médicos');
-        });
-      }
-    }
-
-    function toggleShadow(state) {
-      player.shadowStep = state;
-      const b = $('btn-shadow');
-      if (b) { b.classList.toggle('active', state); b.innerText = `Paso Sombrío (${player.level * 5}m)`; }
-      if (state) {
-        shadowCircle = shadowCircle || L.circle([player.lat, player.lng], { radius: player.level * 5, color: '#a855f7', fillOpacity: 0.25 }).addTo(map);
-        shadowCircle.setLatLng([player.lat, player.lng]).setRadius(player.level * 5);
-        toast('Toca dentro del círculo morado para teletransportarte');
-      } else if (shadowCircle) { map.removeLayer(shadowCircle); shadowCircle = null; }
-    }
-
-    function updateHUD() {
-      $('hud-name').innerText = `${player.name} (${player.age})`;
-      $('hud-role').innerText = player.nature === 'Humano' ? `Humano · ${player.hClass} · ${player.identity}` : `Otro Ser · ${player.oType} · ${player.oForm}`;
-      $('hud-lvl').innerText = `Nv.${player.level}`;
-      $('hud-allies').innerText = `Aliados ${player.allies.length}/2`;
-      $('line-secondary').style.background = player.nature === 'Humano' ? '#38bdf8' : (player.oType === 'Oscuro' ? '#a855f7' : '#facc15');
-      $('hud-inv').innerText = player.nature === 'Humano'
-        ? (player.hClass === 'Civil' ? `Comida:${player.inv.comida} | Kit:${player.inv.kit} | Herr:${player.inv.herramientas}` : `Corta:${player.inv.pistolAmmo} | Rifle:${player.inv.rifleAmmo} | Bot:${player.inv.botiquin}`)
-        : `Energía Sobrenatural: ${player.secondary}%`;
-      $('line-health').style.width = `${player.health}%`;
-      $('line-secondary').style.width = `${player.secondary}%`;
-    }
-
-    function initJoystick() {
-      const zone = $('joystick-zone'), knob = $('joystick-knob');
-      let active = false, dx = 0, dy = 0;
-      const move = (cx, cy) => {
-        const r = zone.getBoundingClientRect(), max = 36;
-        let x = cx - (r.left + r.width / 2), y = cy - (r.top + r.height / 2), dist = Math.hypot(x, y);
-        if (dist > max) { x = (x / dist) * max; y = (y / dist) * max; }
-        knob.style.transform = `translate(${x}px, ${y}px)`; dx = x / max; dy = y / max;
-      };
-      zone.onpointerdown = e => { active = true; zone.setPointerCapture(e.pointerId); move(e.clientX, e.clientY); };
-      zone.onpointermove = e => { if (active) move(e.clientX, e.clientY); };
-      zone.onpointerup = zone.onpointercancel = () => { active = false; dx = dy = 0; knob.style.transform = 'translate(0,0)'; };
-      setInterval(() => { if (active && (Math.abs(dx) > 0.08 || Math.abs(dy) > 0.08)) movePlayer(player.lat - dy * 0.000018, player.lng + dx * 0.000018, true); }, 50);
-    }
-
-    function toast(msg) {
-      const t = $('toast'); t.innerText = msg; t.style.display = 'block';
-      clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2400);
-    }
-  </script>
-</body>
-</<html><button></button></html>>
-  <!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Eternidad - RPG Geolocalizado</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: system-ui, sans-serif; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0d12; color: #f1f5f9; }
-    #creation-screen { position: fixed; inset: 0; z-index: 9999; background: linear-gradient(160deg, #0b0e14, #161b26); padding: 16px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto; }
-    .title-header { text-align: center; margin-bottom: 10px; }
-    .title-header h1 { font-size: 26px; letter-spacing: 4px; color: #38bdf8; text-shadow: 0 0 12px rgba(56,189,248,.5); }
-    .title-header p { font-size: 12px; color: #94a3b8; }
-    .form-group { margin-bottom: 10px; background: rgba(30,41,59,.65); border: 1px solid #334155; border-radius: 10px; padding: 10px; }
-    .form-group label { display: block; font-size: 11px; text-transform: uppercase; color: #94a3b8; margin-bottom: 5px; font-weight: 700; }
-    .row-inputs { display: flex; gap: 8px; }
-    input[type="text"], input[type="number"] { width: 100%; padding: 9px; border-radius: 7px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; user-select: text; }
-    input[type="color"] { width: 55px; height: 38px; border: none; background: transparent; cursor: pointer; }
-    .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .choice-btn { padding: 9px 6px; border-radius: 7px; border: 1px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .choice-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; box-shadow: 0 0 10px rgba(56,189,248,.4); }
-    .class-desc { margin-top: 7px; font-size: 11px; color: #e2e8f0; background: #0f172a; padding: 7px; border-radius: 6px; border-left: 3px solid #38bdf8; }
-    #start-game-btn { width: 100%; padding: 13px; border-radius: 10px; border: none; background: linear-gradient(90deg, #0284c7, #6366f1); color: #fff; font-size: 15px; font-weight: 800; text-transform: uppercase; cursor: pointer; }
-    #map { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; background: #0a0c10; }
-    .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(135%) saturate(30%); }
-    .leaflet-control-attribution, .leaflet-control-zoom { display: none !important; }
-    #top-status-lines { position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; display: flex; flex-direction: column; gap: 2px; background: #020617; }
-    .status-line-track { width: 100%; height: 6px; background: #1e293b; }
-    .status-line-fill { height: 100%; width: 100%; transition: width .25s; }
-    #line-health { background: linear-gradient(90deg, #ef4444, #22c55e); }
-    #line-secondary { background: #38bdf8; }
-    #hud-panel { position: fixed; top: 16px; left: 10px; right: 10px; z-index: 900; background: rgba(15,23,42,.85); backdrop-filter: blur(6px); border: 1px solid rgba(71,85,105,.7); border-radius: 12px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-    .hud-left h2 { font-size: 14px; }
-    .hud-left span, .hud-inv { font-size: 11px; color: #94a3b8; }
-    .hud-right { text-align: right; }
-    .badge-lvl { display: inline-block; background: #0284c7; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
-    #powers-bar { position: fixed; bottom: 24px; left: 14px; z-index: 900; display: flex; flex-direction: column; gap: 8px; }
-    .power-btn { padding: 10px 13px; border-radius: 10px; border: 1px solid #475569; background: rgba(15,23,42,.9); color: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .power-btn.active { border-color: #a855f7; background: rgba(88,28,135,.9); }
-    #joystick-zone { position: fixed; bottom: 22px; right: 20px; width: 115px; height: 115px; border-radius: 50%; background: rgba(30,41,59,.45); border: 2px solid rgba(148,163,184,.4); z-index: 900; touch-action: none; display: flex; align-items: center; justify-content: center; }
-    #joystick-knob { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #38bdf8, #0284c7); box-shadow: 0 0 12px rgba(56,189,248,.7); pointer-events: none; }
-    #encounter-modal { position: fixed; bottom: 148px; left: 12px; right: 12px; z-index: 1100; background: #0f172a; border: 2px solid #38bdf8; border-radius: 16px; display: none; flex-direction: column; overflow: hidden; }
-    .chat-header, .chat-input-row { background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .chat-target-info { display: flex; align-items: center; gap: 8px; }
-    .online-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
-    .chat-target-name { font-size: 14px; font-weight: 700; }
-    .chat-target-sub { font-size: 11px; color: #94a3b8; }
-    .close-chat-btn { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; }
-    .chat-messages { height: 130px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #0b1120; }
-    .msg-bubble { max-width: 82%; padding: 7px 11px; border-radius: 12px; font-size: 12.5px; }
-    .msg-them { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
-    .msg-me { align-self: flex-end; background: #0284c7; }
-    .msg-sys { align-self: center; background: rgba(51,65,85,.5); font-size: 11px; padding: 4px 9px; border-radius: 8px; }
-    .send-msg-btn { padding: 7px 12px; border-radius: 8px; border: none; background: #38bdf8; color: #0f172a; font-weight: 800; cursor: pointer; }
-    .action-buttons-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 10px; }
-    .btn-amistad, .btn-conflicto { padding: 9px; border-radius: 8px; border: none; color: #fff; font-weight: 700; cursor: pointer; }
-    .btn-amistad { background: #16a34a; }
-    .btn-conflicto { background: #dc2626; }
-    #toast { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); z-index: 1200; background: rgba(15,23,42,.95); border: 1px solid #38bdf8; padding: 6px 14px; border-radius: 20px; font-size: 12px; display: none; }
-  </style>
-</head>
-<body>
-
-  <div id="creation-screen">
-    <div>
-      <div class="title-header"><h1>ETERNIDAD</h1><p>Supervivencia y Exploración Geolocalizada</p></div>
-      <div class="form-group">
-        <label>Identificación del Viajero</label>
-        <div class="row-inputs">
-          <input type="text" id="p-name" placeholder="Tu nombre..." maxlength="16" value="Kael">
-          <input type="number" id="p-age" min="12" max="99" value="24" style="width: 85px;">
-          <input type="color" id="p-color" value="#38bdf8">
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Naturaleza del Ser</label>
-        <div class="btn-grid">
-          <button class="choice-btn active" onclick="setOpt('nature','Humano',this)">HUMANO</button>
-          <button class="choice-btn" onclick="setOpt('nature','Otro Ser',this)">OTRO SER</button>
-        </div>
-      </div>
-      <div id="human-options">
-        <div class="form-group">
-          <label>Identidad</label>
-          <div class="btn-grid-3">
-            <button class="choice-btn active" onclick="setOpt('identity','Hombre',this)">Hombre</button>
-            <button class="choice-btn" onclick="setOpt('identity','Mujer',this)">Mujer</button>
-            <button class="choice-btn" onclick="setOpt('identity','Elle',this)">Elle</button>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Clase Humana</label>
-          <div class="btn-grid">
-            <button class="choice-btn active" onclick="setOpt('hClass','Civil',this)">Civil</button>
-            <button class="choice-btn" onclick="setOpt('hClass','Defensor',this)">Defensor (Soldado)</button>
-          </div>
-          <div class="class-desc" id="human-class-desc">Mochila inicial: Comida (energía/salud), Kit Médico y Herramientas.</div>
-        </div>
-      </div>
-      <div id="other-options" style="display:none;">
-        <div class="form-group">
-          <label>Naturaleza Sobrenatural</label>
-          <div class="btn-grid">
-            <button class="choice-btn active" onclick="setOpt('oType','De Luz',this)">De Luz</button>
-            <button class="choice-btn" onclick="setOpt('oType','Oscuro',this)">Oscuro</button>
-          </div>
-          <div class="class-desc" id="other-type-desc">Habilidades de curación, combate contra oscuros y vuelo bajo (0m, 4m, 8m).</div>
-        </div>
-        <div class="form-group">
-          <label>Forma / Manifestación</label>
-          <div class="btn-grid-3" id="other-forms-grid"></div>
-        </div>
-      </div>
-    </div>
-    <button id="start-game-btn" onclick="startGame()">Entrar al Mundo</button>
-  </div>
-
-  <div id="top-status-lines">
-    <div class="status-line-track"><div class="status-line-fill" id="line-health"></div></div>
-    <div class="status-line-track"><div class="status-line-fill" id="line-secondary"></div></div>
-  </div>
-
-  <div id="hud-panel">
-    <div class="hud-left"><h2 id="hud-name"></h2><span id="hud-role"></span></div>
-    <div class="hud-right">
-      <span class="badge-lvl" id="hud-lvl"></span>
-      <span class="badge-lvl" style="background:#334155;" id="hud-allies"></span>
-      <div class="hud-inv" id="hud-inv"></div>
-    </div>
-  </div>
-
-  <div id="toast"></div>
-  <div id="map"></div>
-  <div id="powers-bar"></div>
-  <div id="joystick-zone"><div id="joystick-knob"></div></div>
-
-  <div id="encounter-modal">
-    <div class="chat-header">
-      <div class="chat-target-info">
-        <div class="online-dot"></div>
-        <div><div class="chat-target-name" id="chat-name"></div><div class="chat-target-sub" id="chat-sub"></div></div>
-      </div>
-      <button class="close-chat-btn" onclick="closeEncounter()">✕</button>
-    </div>
-    <div class="chat-messages" id="chat-messages"></div>
-    <div class="chat-input-row">
-      <input type="text" id="chat-input" placeholder="Escribe un mensaje..." onkeypress="if(event.key==='Enter') sendChat()">
-      <button class="send-msg-btn" onclick="sendChat()">Enviar</button>
-    </div>
-    <div class="action-buttons-bar">
-      <button class="btn-amistad" id="btn-friend" onclick="handleFriend()">Amistad</button>
-      <button class="btn-conflicto" onclick="handleConflict()">Conflicto</button>
-    </div>
-  </div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script>
-    const $ = id => document.getElementById(id);
-    const player = {
-      name: 'Kael', age: 24, color: '#38bdf8', nature: 'Humano', identity: 'Hombre', hClass: 'Civil',
-      oType: 'De Luz', oForm: 'Masculino', level: 1, xp: 0, health: 100, secondary: 50, altitude: 0,
-      shadowStep: false, lat: 19.5438, lng: -96.9102, allies: [],
-      inv: { comida: 2, kit: 1, herramientas: 1, pistolAmmo: 13, rifleAmmo: 30, botiquin: 1 }
-    };
-    let map, playerMarker, shadowCircle, ruinsLayer, activeEnc = null;
-    const npcs = [], supplies = [], dismissed = new Set();
-
-    function setOpt(key, val, btn) {
-      player[key] = val;
-      btn.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      if (key === 'nature') {
-        $('human-options').style.display = val === 'Humano' ? 'block' : 'none';
-        $('other-options').style.display = val === 'Otro Ser' ? 'block' : 'none';
-        if (val === 'Otro Ser') renderOtherForms();
-      } else if (key === 'hClass') {
-        $('human-class-desc').innerText = val === 'Civil'
-          ? 'Mochila inicial: Comida (energía/salud), Kit Médico y Herramientas.'
-          : 'Armamento ligero: Arma corta (13 balas), Rifle (30 balas) y 1 Botiquín Médico.';
-      } else if (key === 'oType') {
-        $('other-type-desc').innerText = val === 'De Luz'
-          ? 'Habilidades de curación, combate contra oscuros y vuelo bajo (0m, 4m, 8m).'
-          : 'Vuelo bajo y Paso Sombrío (teletransporte en radio de nivel × 5 metros).';
-        renderOtherForms();
-      }
-    }
-
-    function renderOtherForms() {
-      const forms = player.oType === 'De Luz' ? ['Masculino', 'Femenino', 'Hermafrodita'] : ['Macho', 'Hembra', 'Hermafrodita'];
-      player.oForm = forms[0];
-      $('other-forms-grid').innerHTML = forms.map((f, i) =>
-        `<button class="choice-btn ${i===0?'active':''}" onclick="setOpt('oForm','${f}',this)">${f}</button>`
-      ).join('');
-    }
-
-    function startGame() {
-      player.name = $('p-name').value.trim() || 'Kael';
-      player.age = parseInt($('p-age').value, 10) || 24;
-      player.color = $('p-color').value;
-      player.secondary = player.nature === 'Otro Ser' ? 100 : 50;
-      $('creation-screen').style.display = 'none';
-      initMap(); setupPowers(); updateHUD(); initJoystick();
-    }
-
-    function initMap() {
-      map = L.map('map', { center: [player.lat, player.lng], zoom: 18, zoomControl: false, attributionControl: false });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      setTimeout(() => map.invalidateSize(), 100);
-      ruinsLayer = L.layerGroup().addTo(map);
-      playerMarker = L.marker([player.lat, player.lng], { icon: getPlayerIcon(), zIndexOffset: 1000 }).addTo(map);
-      spawnEntities(player.lat, player.lng);
-      fetchRuins(player.lat, player.lng);
-
-      if ('geolocation' in navigator) {
-        navigator.geolocation.watchPosition(p => {
-          const d = map.distance([player.lat, player.lng], [p.coords.latitude, p.coords.longitude]);
-          if (d > 1.5) {
-            movePlayer(p.coords.latitude, p.coords.longitude, true);
-            if (d > 120) fetchRuins(p.coords.latitude, p.coords.longitude);
-          }
-        }, () => toast('GPS en modo simulación con Joystick'), { enableHighAccuracy: true });
-      }
-
-      map.on('click', e => {
-        if (!player.shadowStep) return;
-        const maxD = player.level * 5;
-        if (map.distance([player.lat, player.lng], [e.latlng.lat, e.latlng.lng]) > maxD) return toast(`Fuera de rango (Máx ${maxD}m)`);
-        if (player.secondary < 15) return toast('Energía insuficiente para Paso Sombrío');
-        player.secondary -= 15;
-        movePlayer(e.latlng.lat, e.latlng.lng, true);
-        toggleShadow(false); updateHUD(); toast('¡Paso Sombrío ejecutado!');
-      });
-    }
-
-    async function fetchRuins(lat, lng) {
-      ruinsLayer.clearLayers();
-      const svgs = [
-        `<polygon points="4,32 4,10 14,15 20,7 32,14 32,32" fill="#1e293b" stroke="#475569" stroke-width="1.5"/><path d="M12,15 L15,24 L11,29 M24,13 L21,21 L25,27" stroke="#0f172a" stroke-width="2" fill="none"/>`,
-        `<polygon points="5,32 5,13 18,9 31,16 31,32" fill="#172033" stroke="#64748b" stroke-width="1.5"/><line x1="18" y1="9" x2="27" y2="5" stroke="#94a3b8" stroke-width="1.5"/>`,
-        `<path d="M3,32 L3,16 L11,12 L16,19 L23,11 L33,17 L33,32 Z" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>`
-      ];
-      try {
-        const q = `[out:json][timeout:10];way["building"](around:260,${lat},${lng});out center 65;`;
-        const data = await (await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q))).json();
-        (data.elements || []).forEach((el, i) => {
-          if (!el.center) return;
-          const icon = L.divIcon({ className: '', html: `<svg width="34" height="34" viewBox="0 0 36 36">${svgs[i % 3]}</svg>`, iconSize: [34, 34], iconAnchor: [17, 17] });
-          L.marker([el.center.lat, el.center.lon], { icon, interactive: false }).addTo(ruinsLayer);
-        });
-      } catch {}
-    }
-
-    function getPlayerIcon() {
-      const lift = player.altitude * 2.2, scale = Math.max(0.45, 1 - player.altitude * 0.05);
-      return L.divIcon({
-        className: '', iconSize: [44, 44], iconAnchor: [22, 22],
-        html: `<div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
-          <div style="position:absolute;bottom:4px;width:22px;height:8px;background:rgba(0,0,0,.65);border-radius:50%;transform:scale(${scale});"></div>
-          <div style="transform:translateY(-${lift}px);transition:.2s;width:26px;height:26px;border-radius:50%;background:${player.color};border:2.5px solid #fff;box-shadow:0 0 14px ${player.color};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#0f172a;">${player.name.charAt(0).toUpperCase()}</div>
-        </div>`
-      });
-    }
-
-    function spawnEntities(lat, lng) {
-      const data = [
-        ['npc1', 'Lyra', 'Superviviente', '#22c55e', '¡Cuidado en esta calle! ¿Buscas refugio o suministros?', 0.00028, 0.00022],
-        ['npc2', 'Vaelen', 'Otro Ser · Oscuro', '#a855f7', 'Las sombras dominan este sector... ¿Qué haces aquí?', -0.00032, 0.00018],
-        ['npc3', 'Soren', 'Defensor Errante', '#f59e0b', 'Mantén la guardia alta. Quedan pocos aliados en pie.', 0.00015, -0.00035],
-        ['npc4', 'Aurelia', 'Otro Ser · De Luz', '#fde047', 'Siento una presencia cercana. ¿Vienes en paz?', -0.00025, -0.00026]
-      ];
-      data.forEach(([id, name, role, color, greeting, dLat, dLng]) => {
-        const icon = L.divIcon({
-          className: '', iconSize: [34, 42], iconAnchor: [17, 30],
-          html: `<div style="text-align:center;width:70px;margin-left:-18px;"><div style="font-size:10px;font-weight:700;background:rgba(15,23,42,.8);padding:1px 5px;border-radius:4px;margin-bottom:2px;border:1px solid ${color};">${name}</div><div style="width:22px;height:22px;margin:0 auto;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 10px ${color};"></div></div>`
-        });
-        const marker = L.marker([lat + dLat, lng + dLng], { icon }).addTo(map);
-        const npc = { id, name, role, lat: lat + dLat, lng: lng + dLng, marker, allied: false, defeated: false, chat: [{ s: 'them', t: greeting }] };
-        marker.on('click', () => openEncounter(npc, true));
-        npcs.push(npc);
-      });
-
-      [[0.00018, -0.00015, '#10b981'], [-0.00019, 0.00028, '#f97316']].forEach(([dLat, dLng, color]) => {
-        const icon = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9], html: `<div style="width:18px;height:18px;background:${color};border:2px solid #fff;border-radius:4px;box-shadow:0 0 8px ${color};"></div>` });
-        supplies.push({ lat: lat + dLat, lng: lng + dLng, marker: L.marker([lat + dLat, lng + dLng], { icon }).addTo(map), collected: false });
-      });
-    }
-
-    function movePlayer(lat, lng, pan = false) {
-      player.lat = lat; player.lng = lng;
-      playerMarker?.setLatLng([lat, lng]);
-      if (pan) map?.panTo([lat, lng], { animate: false });
-      shadowCircle?.setLatLng([lat, lng]);
-
-      player.allies.forEach((a, i) => {
-        a.lat = lat - 0.00008 * (i + 1); a.lng = lng - 0.00008 * (i + 1);
-        a.marker.setLatLng([a.lat, a.lng]);
-      });
-
-      supplies.forEach(s => {
-        if (s.collected || map.distance([lat, lng], [s.lat, s.lng]) >= 16) return;
-        s.collected = true; map.removeLayer(s.marker);
-        if (player.nature === 'Humano' && player.hClass === 'Civil') { player.inv.comida++; player.inv.kit++; toast('Recogiste Comida y Kit Médico'); }
-        else if (player.nature === 'Humano') { player.inv.pistolAmmo += 7; player.inv.rifleAmmo += 15; player.inv.botiquin++; toast('Recogiste Munición y Botiquín'); }
-        else { player.secondary = Math.min(100, player.secondary + 25); toast('Energía sobrenatural restaurada'); }
-        updateHUD();
-      });
-
-      npcs.forEach(n => {
-        if (n.defeated) return;
-        const d = map.distance([lat, lng], [n.lat, n.lng]);
-        if (d <= 22 && !activeEnc && !dismissed.has(n.id)) openEncounter(n, false);
-        else if (d > 30) { dismissed.delete(n.id); if (activeEnc?.id === n.id) closeEncounter(); }
-      });
-    }
-
-    function openEncounter(npc, manual) {
-      const d = map.distance([player.lat, player.lng], [npc.lat, npc.lng]);
-      if (manual && d > 35) return toast('Acércate más por la calle para interactuar');
-      activeEnc = npc;
-      $('chat-name').innerText = npc.name;
-      $('chat-sub').innerText = `${npc.role} · A ${Math.round(d)}m`;
-      $('btn-friend').innerText = npc.allied ? 'Aliado Activo' : 'Amistad / Alianza';
-      $('btn-friend').disabled = npc.allied;
-      renderChat();
-      $('encounter-modal').style.display = 'flex';
-    }
-
-    function closeEncounter() {
-      if (activeEnc) dismissed.add(activeEnc.id);
-      activeEnc = null; $('encounter-modal').style.display = 'none';
-    }
-
-    function renderChat() {
-      const box = $('chat-messages');
-      box.innerHTML = activeEnc.chat.map(m => `<div class="msg-bubble msg-${m.s}">${m.t}</div>`).join('');
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function sendChat() {
-      const txt = $('chat-input').value.trim();
-      if (!activeEnc || !txt) return;
-      activeEnc.chat.push({ s: 'me', t: txt }); $('chat-input').value = ''; renderChat();
-      const replies = ['Las calles no son seguras para andar solo.', '¿Planeas unir fuerzas o buscar problemas?', 'Vi movimiento entre los edificios destruidos.', 'Decide rápido: ¿alianza o conflicto?'];
-      setTimeout(() => { if (activeEnc) { activeEnc.chat.push({ s: 'them', t: replies[Math.floor(Math.random() * 4)] }); renderChat(); } }, 500);
-    }
-
-    function handleFriend() {
-      if (!activeEnc || activeEnc.allied) return;
-      if (player.allies.length >= 2) { activeEnc.chat.push({ s: 'sys', t: 'Máximo de 2 aliados alcanzado.' }); return renderChat(); }
-      activeEnc.allied = true; player.allies.push(activeEnc);
-      if (player.nature === 'Humano') player.secondary = Math.min(100, player.secondary + 15);
-      activeEnc.chat.push({ s: 'them', t: '¡Acepto! Caminaré contigo.' }, { s: 'sys', t: `${activeEnc.name} se unió (${player.allies.length}/2).` });
-      $('btn-friend').innerText = 'Aliado Activo'; $('btn-friend').disabled = true;
-      renderChat(); updateHUD();
-    }
-
-    function handleConflict() {
-      if (!activeEnc) return;
-      const t = activeEnc;
-      if (t.allied) { t.allied = false; player.allies = player.allies.filter(a => a.id !== t.id); }
-      if (player.nature === 'Humano') {
-        player.secondary = Math.max(0, player.secondary - 20);
-        if (player.hClass === 'Defensor') {
-          if (player.inv.pistolAmmo >= 3) player.inv.pistolAmmo -= 3;
-          else if (player.inv.rifleAmmo >= 5) player.inv.rifleAmmo -= 5;
-          else { t.chat.push({ s: 'sys', t: '¡Sin munición! Recibes daño.' }); player.health = Math.max(0, player.health - 25); renderChat(); return updateHUD(); }
-        }
-      } else {
-        if (player.secondary < 20) { t.chat.push({ s: 'sys', t: 'Energía insuficiente para atacar.' }); return renderChat(); }
-        player.secondary -= 20;
-      }
-      const dmg = Math.max(4, 18 - player.allies.length * 6);
-      player.health = Math.max(0, player.health - dmg);
-      t.defeated = true; map.removeLayer(t.marker);
-      player.xp += 50;
-      if (player.xp >= player.level * 100) { player.xp = 0; player.level++; player.health = 100; player.secondary = 100; toast(`¡Subiste a Nivel ${player.level}!`); shadowCircle?.setRadius(player.level * 5); }
-      updateHUD(); toast(`¡Conflicto ganado contra ${t.name}! (-${dmg} Salud)`); closeEncounter();
-    }
-
-    function setupPowers() {
-      const bar = $('powers-bar'); bar.innerHTML = '';
-      const addBtn = (text, id, fn) => {
-        const b = document.createElement('button'); b.className = 'power-btn'; if (id) b.id = id; b.innerText = text; b.onclick = () => fn(b); bar.appendChild(b);
-      };
-      if (player.nature === 'Otro Ser') {
-        addBtn('Vuelo: 0m', 'btn-fly', b => {
-          const levels = [0, 4, 8];
-          player.altitude = levels[(levels.indexOf(player.altitude) + 1) % 3];
-          b.innerText = `Vuelo: ${player.altitude}m`; b.classList.toggle('active', player.altitude > 0);
-          playerMarker.setIcon(getPlayerIcon());
-        });
-        if (player.oType === 'Oscuro') addBtn(`Paso Sombrío (${player.level * 5}m)`, 'btn-shadow', () => toggleShadow(!player.shadowStep));
-        else addBtn('Curación de Luz', null, () => {
-          if (player.secondary < 20 || player.health >= 100) return toast('Salud llena o energía insuficiente');
-          player.secondary -= 20; player.health = Math.min(100, player.health + 30); updateHUD(); toast('Salud restaurada');
-        });
-      } else {
-        addBtn('Usar Suministro Médico', null, () => {
-          if (player.hClass === 'Civil' && (player.inv.kit > 0 || player.inv.comida > 0)) {
-            player.inv.kit > 0 ? player.inv.kit-- : player.inv.comida--;
-            player.health = Math.min(100, player.health + 30); updateHUD(); toast('Salud recuperada');
-          } else if (player.hClass === 'Defensor' && player.inv.botiquin > 0) {
-            player.inv.botiquin--; player.health = Math.min(100, player.health + 40); updateHUD(); toast('Botiquín utilizado');
-          } else toast('No tienes suministros médicos');
-        });
-      }
-    }
-
-    function toggleShadow(state) {
-      player.shadowStep = state;
-      const b = $('btn-shadow');
-      if (b) { b.classList.toggle('active', state); b.innerText = `Paso Sombrío (${player.level * 5}m)`; }
-      if (state) {
-        shadowCircle = shadowCircle || L.circle([player.lat, player.lng], { radius: player.level * 5, color: '#a855f7', fillOpacity: 0.25 }).addTo(map);
-        shadowCircle.setLatLng([player.lat, player.lng]).setRadius(player.level * 5);
-        toast('Toca dentro del círculo morado para teletransportarte');
-      } else if (shadowCircle) { map.removeLayer(shadowCircle); shadowCircle = null; }
-    }
-
-    function updateHUD() {
-      $('hud-name').innerText = `${player.name} (${player.age})`;
-      $('hud-role').innerText = player.nature === 'Humano' ? `Humano · ${player.hClass} · ${player.identity}` : `Otro Ser · ${player.oType} · ${player.oForm}`;
-      $('hud-lvl').innerText = `Nv.${player.level}`;
-      $('hud-allies').innerText = `Aliados ${player.allies.length}/2`;
-      $('line-secondary').style.background = player.nature === 'Humano' ? '#38bdf8' : (player.oType === 'Oscuro' ? '#a855f7' : '#facc15');
-      $('hud-inv').innerText = player.nature === 'Humano'
-        ? (player.hClass === 'Civil' ? `Comida:${player.inv.comida} | Kit:${player.inv.kit} | Herr:${player.inv.herramientas}` : `Corta:${player.inv.pistolAmmo} | Rifle:${player.inv.rifleAmmo} | Bot:${player.inv.botiquin}`)
-        : `Energía Sobrenatural: ${player.secondary}%`;
-      $('line-health').style.width = `${player.health}%`;
-      $('line-secondary').style.width = `${player.secondary}%`;
-    }
-
-    function initJoystick() {
-      const zone = $('joystick-zone'), knob = $('joystick-knob');
-      let active = false, dx = 0, dy = 0;
-      const move = (cx, cy) => {
-        const r = zone.getBoundingClientRect(), max = 36;
-        let x = cx - (r.left + r.width / 2), y = cy - (r.top + r.height / 2), dist = Math.hypot(x, y);
-        if (dist > max) { x = (x / dist) * max; y = (y / dist) * max; }
-        knob.style.transform = `translate(${x}px, ${y}px)`; dx = x / max; dy = y / max;
-      };
-      zone.onpointerdown = e => { active = true; zone.setPointerCapture(e.pointerId); move(e.clientX, e.clientY); };
-      zone.onpointermove = e => { if (active) move(e.clientX, e.clientY); };
-      zone.onpointerup = zone.onpointercancel = () => { active = false; dx = dy = 0; knob.style.transform = 'translate(0,0)'; };
-      setInterval(() => { if (active && (Math.abs(dx) > 0.08 || Math.abs(dy) > 0.08)) movePlayer(player.lat - dy * 0.000018, player.lng + dx * 0.000018, true); }, 50);
-    }
-
-    function toast(msg) {
-      const t = $('toast'); t.innerText = msg; t.style.display = 'block';
-      clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2400);
-    }
-  </script>
-</body>
-</<html><button></button></html>>
+    joyZone.addEventListener('touchstart', e => { active = true; updateJoy(e.touches[0]); });
+    joyZone.addEventListener('touchmove', e => { if (active) { e.preventDefault(); updateJoy(e.touches[0]); } });
