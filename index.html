@@ -2,222 +2,224 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Guerra de Razas - Mapa Real</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Despertar - Guerra de Razas</title>
     <style>
-        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Segoe UI', sans-serif; background: #111; color: white; overflow: hidden; }
-        #map { height: 100%; width: 100%; }
+        * { box-sizing: border-box; touch-action: none; user-select: none; -webkit-user-select: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: 'Segoe UI', sans-serif; background: #090d16; color: white; overflow: hidden; }
+        canvas { display: block; width: 100%; height: 100%; }
 
-        /* Pantalla de Selección de Raza */
+        /* Pantalla de Selección de Raza (Móvil) */
         #race-modal {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.9); z-index: 1000;
-            display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; box-sizing: border-box;
+            background: rgba(9, 13, 22, 0.96); z-index: 1000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 15px; overflow-y: auto; touch-action: pan-y;
         }
-        .race-container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+        #race-modal h1 { font-size: 24px; margin: 0 0 5px 0; text-align: center; letter-spacing: 1px; }
+        #race-modal p.sub { color: #94a3b8; font-size: 14px; margin: 0 0 15px 0; text-align: center; }
+        .race-container { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 360px; }
         .race-card {
-            background: #222; border: 2px solid #444; border-radius: 12px; padding: 20px; width: 220px;
-            cursor: pointer; transition: transform 0.2s, border-color 0.2s;
+            background: #1e293b; border: 2px solid #334155; border-radius: 14px; padding: 14px 16px;
+            cursor: pointer; transition: transform 0.15s; text-align: left;
         }
-        .race-card:hover { transform: scale(1.05); }
-        .humanos:hover { border-color: #3b82f6; box-shadow: 0 0 15px #3b82f6; }
-        .celestiales:hover { border-color: #eab308; box-shadow: 0 0 15px #eab308; }
-        .oscuros:hover { border-color: #a855f7; box-shadow: 0 0 15px #a855f7; }
+        .race-card:active { transform: scale(0.97); }
+        .race-card h2 { margin: 0 0 4px 0; font-size: 18px; }
+        .race-card p { margin: 2px 0; font-size: 13px; color: #cbd5e1; }
+        .humanos { border-color: #3b82f6; }
+        .celestiales { border-color: #eab308; }
+        .oscuros { border-color: #a855f7; }
 
-        /* Interfaz del Juego (HUD) */
+        /* HUD Superior Móvil */
         #hud {
-            position: fixed; top: 15px; left: 15px; z-index: 500;
-            background: rgba(20, 20, 20, 0.85); padding: 15px; border-radius: 10px;
-            border: 1px solid #444; display: none; min-width: 200px;
+            position: fixed; top: 12px; left: 12px; right: 12px; z-index: 500;
+            background: rgba(15, 23, 42, 0.85); padding: 10px 14px; border-radius: 12px;
+            border: 1px solid #334155; display: none; justify-content: space-between; align-items: center;
+            font-size: 14px; backdrop-filter: blur(4px);
         }
-        #controls {
-            position: fixed; bottom: 25px; right: 25px; z-index: 500;
-            display: none; grid-template-columns: repeat(3, 45px); gap: 5px;
+
+        /* Botón Habilidad Especial (Izquierda abajo) */
+        #skill-btn {
+            position: fixed; bottom: 30px; left: 20px; z-index: 500;
+            display: none; width: 85px; height: 85px; border-radius: 50%; border: 3px solid white;
+            font-weight: bold; font-size: 12px; color: white; background: rgba(30, 41, 59, 0.9);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5); text-align: center; padding: 5px;
         }
-        .btn-move {
-            background: rgba(30, 30, 30, 0.9); color: white; border: 1px solid #666;
-            border-radius: 8px; height: 45px; font-size: 18px; cursor: pointer;
+        #skill-btn:active { transform: scale(0.92); }
+        #skill-btn:disabled { opacity: 0.45; }
+
+        /* Joystick Virtual (Derecha abajo) */
+        #joystick-zone {
+            position: fixed; bottom: 25px; right: 20px; width: 120px; height: 120px;
+            background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 50%; z-index: 500; display: none;
         }
-        .btn-move:active { background: #555; }
+        #joystick-stick {
+            position: absolute; top: 35px; left: 35px; width: 50px; height: 50px;
+            background: rgba(255, 255, 255, 0.6); border-radius: 50%; pointer-events: none;
+        }
     </style>
 </head>
 <body>
 
-    <!-- Pantalla de Elección de Raza -->
     <div id="race-modal">
-        <h1>ELIGE TU FACCIÓN</h1>
-        <p>El destino del mundo se decide en las calles.</p>
+        <h1>DESPERTAR</h1>
+        <p class="sub">Toca una facción para entrar al campo</p>
         <div class="race-container">
-            <div class="race-card humanos" onclick="selectRace('Humanos', '#3b82f6', 100)">
+            <div class="race-card humanos" onclick="startGame('Humanos', '#3b82f6')">
                 <h2 style="color: #3b82f6;">🛡️ Humanos</h2>
-                <p><strong>Adaptables:</strong> Ganan +50 puntos extra al conquistar territorios.</p>
+                <p><strong>Pasiva:</strong> +50 puntos extra por nodo.</p>
+                <p><strong>Poder:</strong> Escuda tus nodos contra robos.</p>
             </div>
-            <div class="race-card celestiales" onclick="selectRace('Celestiales', '#eab308', 160)">
+            <div class="race-card celestiales" onclick="startGame('Celestiales', '#eab308')">
                 <h2 style="color: #eab308;">✨ Celestiales</h2>
-                <p><strong>Visión Divina:</strong> Mayor radio de alcance para conquistar nodos a distancia.</p>
+                <p><strong>Pasiva:</strong> Radar de conquista muy amplio.</p>
+                <p><strong>Poder:</strong> Conquista nodos cercanos al instante.</p>
             </div>
-            <div class="race-card oscuros" onclick="selectRace('Oscuros', '#a855f7', 100)">
+            <div class="race-card oscuros" onclick="startGame('Oscuros', '#a855f7')">
                 <h2 style="color: #a855f7;">🌑 Oscuros</h2>
-                <p><strong>Paso Sombrío:</strong> Se desplazan un 50% más rápido por el mapa.</p>
+                <p><strong>Pasiva:</strong> Movimiento ultrarrápido.</p>
+                <p><strong>Poder:</strong> Teletransporte hacia adelante.</p>
             </div>
         </div>
     </div>
 
-    <!-- HUD (Información del jugador) -->
     <div id="hud">
-        <div><strong>Raza:</strong> <span id="hud-race">-</span></div>
-        <div><strong>Puntos:</strong> <span id="hud-score">0</span></div>
-        <div><strong>Territorios:</strong> <span id="hud-nodes">0</span> / 5</div>
-        <p style="font-size: 12px; color: #aaa; margin-bottom: 0;">Acércate a los círculos para conquistarlos.</p>
+        <div><strong id="hud-race">-</strong></div>
+        <div>Pts: <strong id="hud-score">0</strong></div>
+        <div>Nodos: <strong id="hud-nodes">0</strong>/8</div>
     </div>
 
-    <!-- Controles de simulación para probar en PC -->
-    <div id="controls">
-        <div></div>
-        <button class="btn-move" onclick="movePlayer(0.0003, 0)">⬆️</button>
-        <div></div>
-        <button class="btn-move" onclick="movePlayer(0, -0.0003)">⬅️</button>
-        <button class="btn-move" onclick="movePlayer(-0.0003, 0)">⬇️</button>
-        <button class="btn-move" onclick="movePlayer(0, 0.0003)">➡️</button>
+    <button id="skill-btn" onclick="useSkill()">PODER</button>
+
+    <div id="joystick-zone">
+        <div id="joystick-stick"></div>
     </div>
 
-    <div id="map"></div>
+    <canvas id="gameCanvas"></canvas>
 
     <script>
-        let map, playerMarker, playerCircle;
-        let playerPos = { lat: 19.4326, lng: -99.1332 }; // CDMX por defecto si falla el GPS
-        let playerData = { race: '', color: '#fff', range: 100, speed: 1, bonus: 0, score: 0, conquered: 0 };
-        let nodes = [];
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
 
-        function selectRace(race, color, range) {
-            playerData.race = race;
-            playerData.color = color;
-            playerData.range = range;
-            if (race === 'Humanos') playerData.bonus = 50;
-            if (race === 'Oscuros') playerData.speed = 1.5;
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const RACES = {
+            'Humanos': { color: '#3b82f6', speed: 3.2, range: 55, bonus: 50, skillName: '🛡️ ESCUDO' },
+            'Celestiales': { color: '#eab308', speed: 3.2, range: 90, bonus: 0, skillName: '✨ DESTELLO' },
+            'Oscuros': { color: '#a855f7', speed: 4.6, range: 55, bonus: 0, skillName: '🌑 SALTO' }
+        };
+
+        let gameRunning = false;
+        let player = { x: 0, y: 0, race: '', color: '', speed: 3, range: 55, bonus: 0, score: 0, lastDir: {x: 0, y: -1}, shieldActive: false };
+        let joyInput = { x: 0, y: 0 };
+        let nodes = [], bots = [], skillCooldown = false;
+
+        // Lógica del Joystick Táctil
+        const joyZone = document.getElementById('joystick-zone');
+        const joyStick = document.getElementById('joystick-stick');
+        let joyActive = false;
+
+        joyZone.addEventListener('touchstart', e => { joyActive = true; handleTouch(e); });
+        joyZone.addEventListener('touchmove', e => { if (joyActive) handleTouch(e); });
+        joyZone.addEventListener('touchend', () => {
+            joyActive = false;
+            joyInput = { x: 0, y: 0 };
+            joyStick.style.transform = `translate(0px, 0px)`;
+        });
+
+        function handleTouch(e) {
+            const touch = e.touches[0];
+            const rect = joyZone.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            let dx = touch.clientX - centerX;
+            let dy = touch.clientY - centerY;
+            const maxDist = 35;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > maxDist) {
+                dx = (dx / dist) * maxDist;
+                dy = (dy / dist) * maxDist;
+            }
+            joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+            joyInput = { x: dx / maxDist, y: dy / maxDist };
+            if (dist > 5) player.lastDir = { x: dx / dist, y: dy / dist };
+        }
+
+        function startGame(raceName, color) {
+            const stats = RACES[raceName];
+            player = {
+                x: width / 2, y: height / 2,
+                race: raceName, color: color,
+                speed: stats.speed, range: stats.range, bonus: stats.bonus,
+                score: 0, lastDir: {x: 0, y: -1}, shieldActive: false
+            };
 
             document.getElementById('race-modal').style.display = 'none';
-            document.getElementById('hud').style.display = 'block';
-            document.getElementById('controls').style.display = 'grid';
-            document.getElementById('hud-race').innerText = race;
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('joystick-zone').style.display = 'block';
+
+            const skillBtn = document.getElementById('skill-btn');
+            skillBtn.style.display = 'block';
+            skillBtn.innerText = stats.skillName;
+            skillBtn.style.borderColor = color;
+
+            document.getElementById('hud-race').innerText = raceName;
             document.getElementById('hud-race').style.color = color;
 
-            initGame();
-        }
-
-        function initGame() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (pos) => {
-                        playerPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-                        setupMap();
-                    },
-                    () => { setupMap(); } // Usa ubicación por defecto si se niega el GPS
-                );
-            } else {
-                setupMap();
-            }
-        }
-
-        function setupMap() {
-            map = new google.maps.Map(document.getElementById("map"), {
-                center: playerPos,
-                zoom: 16,
-                disableDefaultUI: true,
-                styles: [ // Estilo oscuro
-                    { elementType: "geometry", stylers: [{ color: "#242f3e" }] },
-                    { elementType: "labels.text.fill", stylers: [{ color: "#746855" }] },
-                    { featureType: "road", elementType: "geometry", stylers: [{ color: "#38414e" }] },
-                    { featureType: "water", elementType: "geometry", stylers: [{ color: "#17263c" }] }
-                ]
-            });
-
-            // Marcador del Jugador
-            playerMarker = new google.maps.Marker({
-                position: playerPos,
-                map: map,
-                title: "Tú"
-            });
-
-            // Radio de alcance del jugador
-            playerCircle = new google.maps.Circle({
-                strokeColor: playerData.color,
-                strokeOpacity: 0.8,
-                strokeWeight: 2,
-                fillColor: playerData.color,
-                fillOpacity: 0.2,
-                map: map,
-                center: playerPos,
-                radius: playerData.range
-            });
-
-            spawnNodes();
-        }
-
-        // Generar 5 nodos de poder alrededor del jugador
-        function spawnNodes() {
-            for (let i = 0; i < 5; i++) {
-                let latOffset = (Math.random() - 0.5) * 0.006;
-                let lngOffset = (Math.random() - 0.5) * 0.006;
-                let pos = { lat: playerPos.lat + latOffset, lng: playerPos.lng + lngOffset };
-
-                let circle = new google.maps.Circle({
-                    strokeColor: "#888",
-                    strokeWeight: 2,
-                    fillColor: "#888",
-                    fillOpacity: 0.35,
-                    map: map,
-                    center: pos,
-                    radius: 60
+            nodes = [];
+            for (let i = 0; i < 8; i++) {
+                nodes.push({
+                    x: 45 + Math.random() * (width - 90),
+                    y: 80 + Math.random() * (height - 220),
+                    owner: 'Neutral',
+                    color: '#64748b'
                 });
-
-                nodes.push({ pos: pos, circle: circle, conquered: false });
             }
-        }
 
-        // Mover jugador (simulación con botones)
-        function movePlayer(dLat, dLng) {
-            playerPos.lat += dLat * playerData.speed;
-            playerPos.lng += dLng * playerData.speed;
-
-            playerMarker.setPosition(playerPos);
-            playerCircle.setCenter(playerPos);
-            map.panTo(playerPos);
-
-            checkConquest();
-        }
-
-        // Revisar si el jugador está cerca de un nodo
-        function checkConquest() {
-            nodes.forEach(node => {
-                if (!node.conquered) {
-                    let dist = getDistance(playerPos, node.pos);
-                    if (dist <= playerData.range) {
-                        node.conquered = true;
-                        node.circle.setOptions({
-                            strokeColor: playerData.color,
-                            fillColor: playerData.color
-                        });
-                        playerData.conquered++;
-                        playerData.score += (100 + playerData.bonus);
-                        document.getElementById('hud-score').innerText = playerData.score;
-                        document.getElementById('hud-nodes').innerText = playerData.conquered;
-                    }
+            bots = [];
+            Object.keys(RACES).forEach(r => {
+                if (r !== raceName) {
+                    bots.push({
+                        x: Math.random() * width,
+                        y: 80 + Math.random() * (height - 200),
+                        race: r,
+                        color: RACES[r].color,
+                        speed: RACES[r].speed * 0.65,
+                        range: RACES[r].range,
+                        targetNode: null
+                    });
                 }
             });
+
+            gameRunning = true;
+            requestAnimationFrame(gameLoop);
         }
 
-        // Cálculo de distancia en metros (Fórmula de Haversine)
-        function getDistance(p1, p2) {
-            const R = 6371e3;
-            const φ1 = p1.lat * Math.PI/180, φ2 = p2.lat * Math.PI/180;
-            const Δφ = (p2.lat-p1.lat) * Math.PI/180, Δλ = (p2.lng-p1.lng) * Math.PI/180;
-            const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ/2) * Math.sin(Δλ/2);
-            return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
-        }
-    </script>
+        function useSkill() {
+            if (skillCooldown) return;
+            skillCooldown = true;
+            const btn = document.getElementById('skill-btn');
+            btn.disabled = true;
 
-    <!-- REEMPLAZA 'TU_API_KEY_AQUI' CON TU CLAVE DE GOOGLE MAPS -->
-    <script async defer src="https://googleapis.com"></script>
-</body>
-</html>
+            if (player.race === 'Humanos') {
+                player.shieldActive = true;
+                setTimeout(() => { player.shieldActive = false; }, 10000);
+            } else if (player.race === 'Celestiales') {
+                nodes.forEach(n => {
+                    if (Math.hypot(player.x - n.x, player.y - n.y) < player.range * 2.2) {
+                        conquerNode(n, player.race, player.color, true);
+                    }
+                });
+            } else if (player.race === 'Oscuros') {
+                player.x = Math.max(20, Math.min(width - 20, player.x + player.lastDir.x * 120));
+                player.y = Math.max(70, Math.min(height - 140, player.y + player.lastDir.y * 120));
+            }
+
