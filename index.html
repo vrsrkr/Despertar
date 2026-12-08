@@ -1,996 +1,264 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Eternidad - RPG Geolocalizado V4</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: system-ui, sans-serif; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0d12; color: #f1f5f9; }
-    
-    /* PANTALLA DE CREACIÓN */
-    #creation-screen { position: fixed; inset: 0; z-index: 9999; background: linear-gradient(160deg, #0b0e14, #161b26); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto; }
-    .lang-bar { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
-    .lang-btn { padding: 4px 8px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .lang-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
-    
-    .title-header { text-align: center; margin-bottom: 8px; }
-    .title-header h1 { font-size: 24px; letter-spacing: 4px; color: #38bdf8; text-shadow: 0 0 12px rgba(56,189,248,.5); }
-    .title-header p { font-size: 11px; color: #94a3b8; }
-    .form-group { margin-bottom: 8px; background: rgba(30,41,59,.65); border: 1px solid #334155; border-radius: 10px; padding: 9px; }
-    .form-group label { display: block; font-size: 10.5px; text-transform: uppercase; color: #94a3b8; margin-bottom: 5px; font-weight: 700; }
-    .row-inputs { display: flex; gap: 8px; }
-    input[type="text"], input[type="number"] { width: 100%; padding: 8px; border-radius: 7px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; user-select: text; }
-    input[type="color"] { width: 50px; height: 36px; border: none; background: transparent; cursor: pointer; }
-    .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .choice-btn { padding: 8px 6px; border-radius: 7px; border: 1px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: 0.15s; }
-    .choice-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; box-shadow: 0 0 10px rgba(56,189,248,.4); }
-    .choice-btn.disabled { opacity: 0.35; pointer-events: none; text-decoration: line-through; }
-    .class-desc { margin-top: 6px; font-size: 11px; color: #e2e8f0; background: #0f172a; padding: 6px 8px; border-radius: 6px; border-left: 3px solid #38bdf8; }
-    #start-game-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: linear-gradient(90deg, #0284c7, #6366f1); color: #fff; font-size: 14px; font-weight: 800; text-transform: uppercase; cursor: pointer; margin-top: 6px; }
-
-    /* MAPA Y FILTRO OSCURO */
-    #map { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; background: #0a0c10; }
-    .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(135%) saturate(30%); }
-    .leaflet-control-attribution, .leaflet-control-zoom { display: none !important; }
-
-    /* BARRAS SUPERIORES */
-    #top-status-lines { position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; display: flex; flex-direction: column; gap: 2px; background: #020617; }
-    .status-line-track { width: 100%; height: 6px; background: #1e293b; }
-    .status-line-fill { height: 100%; width: 100%; transition: width .25s; }
-    #line-health { background: linear-gradient(90deg, #ef4444, #22c55e); }
-    #line-secondary { background: linear-gradient(90deg, #38bdf8, #a855f7); }
-
-    /* HUD */
-    #hud-panel { position: fixed; top: 16px; left: 10px; right: 10px; z-index: 900; background: rgba(15,23,42,.88); backdrop-filter: blur(6px); border: 1px solid rgba(71,85,105,.7); border-radius: 12px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-    .hud-left h2 { font-size: 14px; }
-    .hud-left span, .hud-inv { font-size: 11px; color: #94a3b8; }
-    .hud-right { text-align: right; }
-    .badge-lvl { display: inline-block; background: #0284c7; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
-
-    /* ETIQUETAS EN EL MAPA Y GASOLINA JUNTO AL VEHÍCULO */
-    .npc-tag { background: rgba(15,23,42,0.92); border: 1px solid #475569; color: #fff; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap; text-align: center; transform: translate(-50%, -26px); position: absolute; left: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.8); }
-    .fuel-badge { position: absolute; left: 32px; top: 2px; background: rgba(15,23,42,0.95); border: 1px solid #38bdf8; border-radius: 6px; padding: 2px 6px; font-size: 10px; font-weight: 800; color: #fff; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.8); }
-    .fuel-mini-bar { width: 42px; height: 4px; background: #1e293b; border-radius: 2px; margin-top: 2px; overflow: hidden; }
-    .fuel-mini-fill { height: 100%; background: #22c55e; transition: width 0.2s; }
-
-    /* BOTÓN DE INTERACCIÓN POR PROXIMIDAD */
-    #interact-btn { position: fixed; bottom: 155px; right: 20px; z-index: 950; display: none; padding: 11px 16px; border-radius: 12px; border: 2px solid #22c55e; background: rgba(15, 23, 42, 0.95); color: #fff; font-size: 12.5px; font-weight: 800; box-shadow: 0 0 15px rgba(34, 197, 94, 0.5); cursor: pointer; animation: pulse 1.5s infinite; }
-    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
-
-    /* PODERES Y JOYSTICK */
-    #powers-bar { position: fixed; bottom: 24px; left: 14px; z-index: 900; display: flex; flex-direction: column; gap: 7px; }
-    .power-btn { padding: 10px 12px; border-radius: 10px; border: 1px solid #475569; background: rgba(15,23,42,.92); color: #f8fafc; font-size: 11.5px; font-weight: 700; cursor: pointer; min-width: 148px; text-align: center; }
-    .power-btn.active { border-color: #a855f7; background: rgba(88,28,135,.9); box-shadow: 0 0 12px rgba(168,85,247,0.5); }
-    .power-btn.mode-btn { border-color: #38bdf8; background: rgba(2,132,199,.25); }
-
-    #joystick-zone { position: fixed; bottom: 22px; right: 20px; width: 115px; height: 115px; border-radius: 50%; background: rgba(30,41,59,.45); border: 2px solid rgba(148,163,184,.4); z-index: 900; touch-action: none; display: flex; align-items: center; justify-content: center; }
-    #joystick-knob { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #38bdf8, #0284c7); box-shadow: 0 0 12px rgba(56,189,248,.7); pointer-events: none; }
-
-    /* MODAL DE ENCUENTRO CON TRADUCTOR */
-    #encounter-modal { position: fixed; bottom: 148px; left: 12px; right: 12px; z-index: 1100; background: #0f172a; border: 2px solid #38bdf8; border-radius: 16px; display: none; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.85); }
-    .chat-header, .chat-input-row { background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .chat-target-info { display: flex; align-items: center; gap: 8px; }
-    .online-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
-    .chat-target-name { font-size: 13.5px; font-weight: 700; }
-    .chat-target-sub { font-size: 10.5px; color: #94a3b8; }
-    .translate-btn { padding: 5px 9px; border-radius: 7px; border: 1px solid #38bdf8; background: rgba(2,132,199,0.25); color: #38bdf8; font-size: 11px; font-weight: 800; cursor: pointer; }
-    .close-chat-btn { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding-left: 6px; }
-    .chat-messages { height: 125px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #0b1120; }
-    .msg-bubble { max-width: 84%; padding: 7px 11px; border-radius: 12px; font-size: 12.5px; }
-    .msg-them { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
-    .msg-me { align-self: flex-end; background: #0284c7; }
-    .msg-sys { align-self: center; background: rgba(51,65,85,.5); font-size: 11px; padding: 4px 9px; border-radius: 8px; }
-    .msg-lang-tag { display: block; font-size: 9.5px; color: #38bdf8; margin-top: 3px; font-weight: 700; }
-    .send-msg-btn { padding: 7px 12px; border-radius: 8px; border: none; background: #38bdf8; color: #0f172a; font-weight: 800; cursor: pointer; }
-    .action-buttons-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 10px; background: #0f172a; }
-    .btn-amistad, .btn-conflicto { padding: 9px; border-radius: 8px; border: none; color: #fff; font-weight: 700; cursor: pointer; }
-    .btn-amistad { background: #16a34a; }
-    .btn-conflicto { background: #dc2626; }
-
-    #toast { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); z-index: 1200; background: rgba(15,23,42,.95); border: 1px solid #38bdf8; padding: 6px 14px; border-radius: 20px; font-size: 12px; display: none; white-space: nowrap; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Eternidad</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;font-family:sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b0d12;color:#f1f5f9}
+#menu{position:fixed;inset:0;z-index:9999;background:#0f172a;display:flex;flex-direction:column}
+#hd{padding:8px;text-align:center}
+h1{font-size:20px;letter-spacing:4px;color:#38bdf8}
+#vw{position:relative;width:100%;height:200px;background:#090d16;border-top:1px solid #334155;border-bottom:1px solid #38bdf8;touch-action:none}
+#cv{width:100%;height:100%;display:block}
+#rst{position:absolute;top:8px;right:8px;background:#1e293b;border:1px solid #475569;color:#fff;font-size:11px;padding:5px 9px;border-radius:8px;cursor:pointer}
+#hlp{position:absolute;top:8px;left:8px;font-size:10px;color:#94a3b8}
+#tag{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:11px;font-weight:700;color:#e2e8f0}
+#sc{flex:1;overflow-y:auto;padding:10px}
+.bx{margin-bottom:9px;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:9px}
+.lb{display:block;font-size:10px;text-transform:uppercase;color:#94a3b8;margin-bottom:5px;font-weight:700}
+.rw{display:flex;gap:6px}
+input[type="text"],input[type="number"]{width:100%;padding:7px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:13px;user-select:text}
+input[type="color"]{width:45px;height:34px;border:none;background:transparent}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.op{padding:8px 4px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:11px;font-weight:700;text-align:center;cursor:pointer}
+.op.on{background:#0284c7;border-color:#38bdf8;color:#fff}
+.sws{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid #475569;cursor:pointer}
+.sw.on{border-color:#fff;transform:scale(1.15)}
+.ds{margin-top:5px;font-size:11px;color:#e2e8f0;background:#0f172a;padding:5px;border-radius:5px;border-left:3px solid #38bdf8}
+#ft{padding:9px;background:#0f172a;border-top:1px solid #334155}
+#go{width:100%;padding:12px;border-radius:9px;background:#0284c7;color:#fff;font-size:13px;font-weight:800;text-align:center;cursor:pointer}
+#cm{position:fixed;inset:0;z-index:10000;background:rgba(9,13,22,0.95);display:none;flex-direction:column;justify-content:center;align-items:center;padding:14px}
+.cd{width:100%;max-width:380px;background:#1e293b;border:2px solid #38bdf8;border-radius:14px;padding:12px;text-align:center}
+.rn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.rn img{width:100%;height:150px;object-fit:contain;background:#0f172a;border-radius:8px;border:1px solid #475569}
+.sb{background:#0f172a;padding:7px;border-radius:7px;font-size:11px;color:#cbd5e1;text-align:left;margin-bottom:10px}
+.ca{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.b1{padding:10px;border-radius:8px;background:#475569;color:#fff;font-weight:700;cursor:pointer}
+.b2{padding:10px;border-radius:8px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer}
+#game-ui{position:fixed;inset:0;display:none;z-index:5000;background:#090d16;overflow:hidden}
+#g-cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#top-l{position:fixed;top:10px;left:10px;z-index:5100;background:rgba(15,23,42,0.88);border-left:3px solid #38bdf8;padding:6px 10px;border-radius:6px;pointer-events:none;min-width:170px}
+#g-nm{font-size:12px;font-weight:800;color:#fff}
+#g-rk{font-size:10px;color:#38bdf8;font-weight:700;text-transform:uppercase}
+.gbar{width:100%;height:6px;background:#1e293b;border-radius:3px;margin-top:4px;overflow:hidden}
+#g-hp{height:100%;width:100%;background:#22c55e}
+#g-en{height:100%;width:100%;background:#a855f7}
+#top-c{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:5100;background:rgba(15,23,42,0.88);border:1px solid #475569;padding:5px 12px;border-radius:8px;font-size:11px;font-weight:700;text-align:center;pointer-events:none}
+#boss-box{display:none;border-color:#dc2626;margin-top:4px}
+#top-r{position:fixed;top:10px;right:10px;z-index:5100;display:flex;gap:6px}
+.icbtn{background:rgba(15,23,42,0.9);border:1px solid #475569;color:#fff;font-size:11px;font-weight:700;padding:7px 9px;border-radius:8px;cursor:pointer}
+.icbtn.on{border-color:#ef4444;background:#7f1d1d}
+#left-tools{position:fixed;top:85px;left:10px;z-index:5100;display:flex;flex-direction:column;gap:5px}
+.tlb{background:rgba(15,23,42,0.85);border:1px solid #475569;color:#94a3b8;font-size:10.5px;font-weight:700;padding:6px 8px;border-radius:7px;cursor:pointer}
+.tlb.unl{color:#38bdf8;border-color:#38bdf8}
+.tlb.act{background:#0284c7;color:#fff}
+#joy-l{position:fixed;bottom:22px;left:22px;width:115px;height:115px;border-radius:50%;background:rgba(30,41,59,0.45);border:2px solid rgba(148,163,184,0.4);z-index:5100;touch-action:none;display:flex;align-items:center;justify-content:center}
+#knob-l{width:44px;height:44px;border-radius:50%;background:rgba(226,232,240,0.85);pointer-events:none}
+#r-wheel{position:fixed;bottom:18px;right:18px;width:165px;height:165px;z-index:5100}
+#btn-main{position:absolute;bottom:12px;right:12px;width:74px;height:74px;border-radius:50%;background:radial-gradient(circle,#ef4444,#991b1b);border:3px solid #fca5a5;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+#btn-main.exec{background:radial-gradient(circle,#facc15,#ca8a04);border-color:#fff;color:#0f172a}
+.sat{position:absolute;width:48px;height:48px;border-radius:50%;background:rgba(15,23,42,0.92);border:2px solid #38bdf8;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+#sat-hvy{bottom:96px;right:16px;border-color:#f97316}
+#sat-dsh{bottom:78px;right:82px;border-color:#a855f7}
+#sat-jmp{bottom:16px;right:98px;border-color:#22c55e}
+#sat-pwr{bottom:145px;right:52px;width:54px;height:34px;border-radius:10px;border-color:#facc15;font-size:9.5px}
+#g-toast{position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:5200;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;padding:5px 12px;border-radius:16px;font-size:11px;font-weight:700;display:none;white-space:nowrap}
+#blind-fx{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5150;transition:opacity .3s}
+</style>
 </head>
 <body>
-
-  <!-- PANTALLA DE CREACIÓN -->
-  <div id="creation-screen">
-    <div>
-      <div class="lang-bar">
-        <button class="lang-btn active" onclick="setLanguage('es', this)">🇪🇸 ES</button>
-        <button class="lang-btn" onclick="setLanguage('en', this)">🇺🇸 EN</button>
-        <button class="lang-btn" onclick="setLanguage('pt', this)">🇧🇷 PT</button>
-        <button class="lang-btn" onclick="setLanguage('fr', this)">🇫🇷 FR</button>
-      </div>
-
-      <div class="title-header">
-        <h1>ETERNIDAD</h1>
-        <p id="ui-subtitle">Supervivencia y Exploración Geolocalizada</p>
-      </div>
-      
-      <div class="form-group">
-        <label id="ui-lbl-id">Identificación del Viajero</label>
-        <div class="row-inputs">
-          <input type="text" id="p-name" placeholder="Tu nombre..." maxlength="16" value="Kael">
-          <input type="number" id="p-age" min="12" max="99" value="24" style="width: 80px;">
-          <input type="color" id="p-color" value="#38bdf8">
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label id="ui-lbl-race">Elige tu Raza</label>
-        <div class="btn-grid-3">
-          <button class="choice-btn active" onclick="selectRace('Humano', this)">🛡️ HUMANO</button>
-          <button class="choice-btn" onclick="selectRace('Celestial', this)">✨ CELESTIAL</button>
-          <button class="choice-btn" onclick="selectRace('Oscuro', this)">🌑 OSCURO</button>
-        </div>
-        <div id="race-desc" class="class-desc"></div>
-      </div>
-
-      <div class="form-group">
-        <label id="ui-lbl-travel">Modo de Recorrido Inicial</label>
-        <div class="btn-grid">
-          <button id="btn-mode-walk" class="choice-btn active" onclick="selectTravelMode('walk', this)">🚶 A Pie (Calles)</button>
-          <button id="btn-mode-special" class="choice-btn" onclick="selectTravelMode('vehicle', this)">🚗 En Vehículo</button>
-        </div>
-        <div id="travel-desc" class="class-desc"></div>
-      </div>
-
-      <div class="form-group">
-        <label id="ui-lbl-spec">Clase / Naturaleza</label>
-        <div class="btn-grid">
-          <button class="choice-btn active" onclick="setOpt('spec','Explorador',this)">Explorador</button>
-          <button class="choice-btn" onclick="setOpt('spec','Guerrero',this)">Guerrero</button>
-          <button class="choice-btn" onclick="setOpt('spec','Místico',this)">Místico</button>
-          <button class="choice-btn" onclick="setOpt('spec','Sombra',this)">Sombra</button>
-        </div>
-      </div>
-    </div>
-
-    <button id="start-game-btn" onclick="startGame()">Despertar en el Mundo</button>
+<div id="menu">
+  <div id="hd"><h1>ETERNIDAD</h1></div>
+  <div id="vw"><canvas id="cv"></canvas><div id="hlp">1 dedo: 360° · 2 dedos: Zoom/Mover</div><div id="rst">🔄 Centrar</div><div id="tag">Kael · Humano · Hombre · Promedio/Atlético · Civil</div></div>
+  <div id="sc">
+    <div class="bx"><span class="lb">1. Nombre, Edad y Energía</span><div class="rw"><input type="text" id="in-n" value="Kael"><input type="number" id="in-a" value="24" style="width:70px"><input type="color" id="in-c" value="#38bdf8"></div></div>
+    <div class="bx"><span class="lb">2. Raza</span><div class="g3" id="g-r"><div class="op on" data-v="Humano">🛡️ Humano</div><div class="op" data-v="Celestial">✨ Celestial</div><div class="op" data-v="Oscuro">🌑 Oscuro</div></div><div class="ds" id="d-r">Humano: Apariencia natural.</div></div>
+    <div class="bx" id="b-hn" style="display:none"><span class="lb">Cuernos (Oscuro)</span><div class="g3" id="g-hn"><div class="op on" data-v="0">Curvos</div><div class="op" data-v="1">Rectos</div><div class="op" data-v="2">Cortos</div></div></div>
+    <div class="bx"><span class="lb">3. Identidad</span><div class="g3" id="g-id"><div class="op on" data-v="Hombre">Hombre</div><div class="op" data-v="Mujer">Mujer</div><div class="op" data-v="Hermafrodita">Hermafrodita</div></div></div>
+    <div class="bx"><span class="lb">4. Complexión</span><div class="g3" id="g-h" style="margin-bottom:5px"><div class="op" data-v="Bajo">Bajo</div><div class="op on" data-v="Promedio">Promedio</div><div class="op" data-v="Alto">Alto</div></div><div class="g3" id="g-b"><div class="op" data-v="Delgado">Delgado</div><div class="op on" data-v="Atlético">Atlético</div><div class="op" data-v="Robusto">Robusto</div></div></div>
+    <div class="bx"><span class="lb">5. Piel y Ojos</span><span class="lb">Piel</span><div class="sws" id="sw-s" style="margin-bottom:7px"></div><span class="lb">Ojos</span><div class="sws" id="sw-e"></div></div>
+    <div class="bx"><span class="lb" id="l-hr">6. Cabello</span><div class="g2" id="hr-s" style="margin-bottom:7px"></div><div class="sws" id="hr-c"></div></div>
+    <div class="bx"><span class="lb" id="l-ot">7. Vestimenta Base</span><div class="g3" id="ot-o"></div></div>
+    <div class="bx"><span class="lb">8. Clase Inicial</span><div class="g2" id="g-c"><div class="op on" data-v="Civil">👤 Civil</div><div class="op" data-v="Explorador">🧭 Explorador</div><div class="op" data-v="Asesino">🗡️ Asesino</div><div class="op" data-v="Guerrero">⚔️ Guerrero</div></div><div class="ds" id="d-c">Civil: Nv.1, +60% regeneración y sigilo.</div></div>
   </div>
-
-  <!-- BARRAS SUPERIORES -->
-  <div id="top-status-lines">
-    <div class="status-line-track"><div id="line-health" class="status-line-fill"></div></div>
-    <div class="status-line-track"><div id="line-secondary" class="status-line-fill"></div></div>
+  <div id="ft"><div id="go">FORJAR IDENTIDAD</div></div>
+</div>
+<div id="cm">
+  <div class="cd">
+    <h2 style="font-size:15px;color:#38bdf8">IDENTIDAD FORJADA</h2>
+    <div class="rn"><img id="im-f"><img id="im-b"></div>
+    <div class="sb" id="c-sum"></div>
+    <div class="ca"><div class="b1" id="c-ed">✏️ Editar</div><div class="b2" id="c-ok">🌍 Entrar</div></div>
   </div>
-
-  <div id="hud-panel">
-    <div class="hud-left">
-      <h2 id="hud-name">Kael (24)</h2>
-      <span id="hud-sub">Humano · Explorador · 🚶 A Pie</span>
-    </div>
-    <div class="hud-right">
-      <div class="badge-lvl" id="hud-lvl">Nv.1</div>
-      <span class="badge-lvl" style="background:#1e293b; border:1px solid #475569;" id="hud-allies">Aliados 0</span>
-      <div class="hud-inv" id="hud-energy">Energía: 100% | Bidones: 0</div>
-    </div>
+</div>
+<div id="game-ui">
+  <canvas id="g-cv"></canvas>
+  <div id="blind-fx"></div>
+  <div id="top-l"><div id="g-nm"></div><div id="g-rk"></div><div class="gbar"><div id="g-hp"></div></div><div class="gbar"><div id="g-en"></div></div></div>
+  <div id="top-c"><div id="v-lbl">🎥 3ª Pers</div><div id="boss-box"><div id="b-lbl"></div><div class="gbar"><div id="b-hp" style="height:100%;width:100%;background:#ef4444"></div></div></div></div>
+  <div id="top-r"><div class="icbtn" id="btn-vw">👁️ Vista</div><div class="icbtn" id="btn-lk">🎯 Fijar</div><div class="icbtn" id="btn-cfg">⚙️</div></div>
+  <div id="left-tools">
+    <div class="tlb unl act" data-t="0">⚔️ Arma</div>
+    <div class="tlb" id="tl-1" data-t="1">🪝 Gancho</div>
+    <div class="tlb" id="tl-2" data-t="2">🪃 Disco</div>
+    <div class="tlb" id="tl-3" data-t="3">⏳ Crono</div>
   </div>
-
-  <div id="map"></div>
-
-  <!-- BOTÓN CONTEXTUAL POR PROXIMIDAD -->
-  <button id="interact-btn" onclick="triggerInteraction()">⚡ Interactuar</button>
-
-  <div id="powers-bar">
-    <button id="btn-toggle-travel" class="power-btn mode-btn" onclick="toggleTravelMode()">🚶 Caminando (Calles)</button>
-    <button id="btn-power-1" class="power-btn" onclick="usePower1()">Escudo: Listo</button>
-    <button id="btn-power-2" class="power-btn" onclick="usePower2()">Impulso: Listo</button>
+  <div id="g-toast"></div>
+  <div id="joy-l"><div id="knob-l"></div></div>
+  <div id="r-wheel">
+    <div id="sat-pwr" class="sat">Escudo</div>
+    <div id="sat-hvy" class="sat">💥<br>Parry</div>
+    <div id="sat-dsh" class="sat">⚡<br>Sprint</div>
+    <div id="sat-jmp" class="sat">⬆️<br>Salto</div>
+    <div id="btn-main">ATAQUE</div>
   </div>
-
-  <div id="joystick-zone">
-    <div id="joystick-knob"></div>
-  </div>
-
-  <div id="toast"></div>
-
-  <!-- MODAL DE ENCUENTRO CON TRADUCTOR -->
-  <div id="encounter-modal">
-    <div class="chat-header">
-      <div class="chat-target-info">
-        <div class="online-dot"></div>
-        <div>
-          <div class="chat-target-name" id="chat-name">Soren</div>
-          <div class="chat-target-sub" id="chat-race">Humano · Nv.2</div>
-        </div>
-      </div>
-      <div>
-        <button id="btn-translate" class="translate-btn" onclick="toggleTranslate()">🌐 Traducir</button>
-        <button class="close-chat-btn" onclick="closeEncounter()">✕</button>
-      </div>
-    </div>
-    <div class="chat-messages" id="chat-messages"></div>
-    <div class="chat-input-row">
-      <input type="text" id="chat-input" placeholder="Escribe un mensaje...">
-      <button id="btn-send-chat" class="send-msg-btn" onclick="sendChatMsg()">Enviar</button>
-    </div>
-    <div class="action-buttons-bar">
-      <button id="btn-ally" class="btn-amistad" onclick="resolveEncounter('ally')">🤝 Amistad</button>
-      <button id="btn-fight" class="btn-conflicto" onclick="resolveEncounter('fight')">⚔️ Conflicto</button>
-    </div>
-  </div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script>
-    const $ = id => document.getElementById(id);
-
-    // DICCIONARIO MULTI-IDIOMA
-    const I18N = {
-      es: {
-        subtitle: "Supervivencia y Exploración Geolocalizada",
-        lblId: "Identificación del Viajero",
-        lblRace: "Elige tu Raza",
-        lblTravel: "Modo de Recorrido Inicial",
-        lblSpec: "Clase / Naturaleza",
-        startBtn: "Despertar en el Mundo",
-        walkBtn: "🚶 A Pie (Calles)",
-        vehBtn: "🚗 En Vehículo",
-        flyBtn: "🦅 Volando (Aire)",
-        walkDesc: "<strong>A Pie:</strong> Recorres las calles reales sin atravesar edificios. Sin gasto de recursos.",
-        vehDesc: "<strong>En Vehículo (Solo Humanos):</strong> Alta velocidad por calles reales. Consume gasolina finita.",
-        flyDesc: "<strong>Volando (Celestiales/Oscuros):</strong> Atraviesas edificios por el aire. Consume energía.",
-        translateBtn: "🌐 Traducir",
-        originalBtn: "🌐 Original",
-        sendBtn: "Enviar",
-        allyBtn: "🤝 Amistad",
-        fightBtn: "⚔️ Conflicto",
-        chatPlaceholder: "Escribe un mensaje..."
-      },
-      en: {
-        subtitle: "Geolocated Survival & Exploration",
-        lblId: "Traveler Identification",
-        lblRace: "Choose Your Race",
-        lblTravel: "Initial Travel Mode",
-        lblSpec: "Class / Nature",
-        startBtn: "Awaken in the World",
-        walkBtn: "🚶 On Foot (Streets)",
-        vehBtn: "🚗 In Vehicle",
-        flyBtn: "🦅 Flying (Air)",
-        walkDesc: "<strong>On Foot:</strong> Follow real streets without crossing buildings. No resource cost.",
-        vehDesc: "<strong>In Vehicle (Humans Only):</strong> High speed on real streets. Consumes finite fuel.",
-        flyDesc: "<strong>Flying (Celestials/Darks):</strong> Fly over buildings freely. Consumes energy.",
-        translateBtn: "🌐 Translate",
-        originalBtn: "🌐 Original",
-        sendBtn: "Send",
-        allyBtn: "🤝 Friendship",
-        fightBtn: "⚔️ Conflict",
-        chatPlaceholder: "Type a message..."
-      },
-      pt: {
-        subtitle: "Sobrevivência e Exploração Geolocalizada",
-        lblId: "Identificação do Viajante",
-        lblRace: "Escolha sua Raça",
-        lblTravel: "Modo de Percurso Inicial",
-        lblSpec: "Classe / Natureza",
-        startBtn: "Despertar no Mundo",
-        walkBtn: "🚶 A Pé (Ruas)",
-        vehBtn: "🚗 De Veículo",
-        flyBtn: "🦅 Voando (Ar)",
-        walkDesc: "<strong>A Pé:</strong> Percorra ruas reais sem atravessar prédios. Sem gasto de recursos.",
-        vehDesc: "<strong>De Veículo (Apenas Humanos):</strong> Alta velocidade nas ruas. Consome gasolina finita.",
-        flyDesc: "<strong>Voando (Celestiais/Sombrios):</strong> Atravesse prédios pelo ar. Consome energia.",
-        translateBtn: "🌐 Traduzir",
-        originalBtn: "🌐 Original",
-        sendBtn: "Enviar",
-        allyBtn: "🤝 Amizade",
-        fightBtn: "⚔️ Conflito",
-        chatPlaceholder: "Escreva uma mensagem..."
-      },
-      fr: {
-        subtitle: "Survie et Exploration Géolocalisée",
-        lblId: "Identification du Voyageur",
-        lblRace: "Choisissez votre Race",
-        lblTravel: "Mode de Déplacement Initial",
-        lblSpec: "Classe / Nature",
-        startBtn: "S'éveiller dans le Monde",
-        walkBtn: "🚶 À Pied (Rues)",
-        vehBtn: "🚗 En Véhicule",
-        flyBtn: "🦅 En Vol (Air)",
-        walkDesc: "<strong>À Pied :</strong> Suivez les vraies rues sans traverser les bâtiments.",
-        vehDesc: "<strong>En Véhicule (Humains) :</strong> Haute vitesse sur les rues. Consomme de l'essence.",
-        flyDesc: "<strong>En Vol (Célestes/Sombres) :</strong> Traversez les bâtiments dans les airs.",
-        translateBtn: "🌐 Traduire",
-        originalBtn: "🌐 Original",
-        sendBtn: "Envoyer",
-        allyBtn: "🤝 Amitié",
-        fightBtn: "⚔️ Conflit",
-        chatPlaceholder: "Écrivez un message..."
-      }
-    };
-
-    const RACES = {
-      'Humano': {
-        desc: '<strong>Humano:</strong> No puede volar ni atravesar edificios, pero domina <em>Vehículos</em> en las calles y usa <em>Escudo Táctico</em>.',
-        p1: 'Escudo Táctico', p2: 'Sprint Urbano', walkSpeed: 1.0, specialSpeed: 2.1
-      },
-      'Celestial': {
-        desc: '<strong>Celestial:</strong> Puede <em>Volar</em> atravesando edificios en línea recta. Poderes: <em>Aura Divina</em> y <em>Destello</em>.',
-        p1: 'Aura Divina', p2: 'Destello', walkSpeed: 1.1, specialSpeed: 1.85
-      },
-      'Oscuro': {
-        desc: '<strong>Oscuro:</strong> Puede <em>Volar en Sombras</em> atravesando edificios. Poderes: <em>Velo Nocturno</em> y <em>Paso Sombrío</em>.',
-        p1: 'Velo Nocturno', p2: 'Paso Sombrío', walkSpeed: 1.25, specialSpeed: 2.0
-      }
-    };
-
-    let currentLang = 'es';
-    let config = { race: 'Humano', travelMode: 'walk', spec: 'Explorador' };
-    let player = {
-      name: 'Kael', age: 24, color: '#38bdf8',
-      race: 'Humano', travelMode: 'walk', spec: 'Explorador',
-      lat: 19.4326, lng: -99.1332,
-      hp: 100, energy: 100, lvl: 1, allies: 0,
-      inVehicle: false, fuel: 100, fuelCans: 0
-    };
-
-    let map, playerMarker, rangeCircle, trailLine;
-    let trailCoords = [];
-    let npcs = [], worldObjects = [], activeNpc = null, nearbyInteractable = null;
-    let cd1 = 0, cd2 = 0, isSnapping = false, lastSnapTime = 0, stepPhase = 0;
-    let chatTranslated = false;
-
-    function setLanguage(lang, btn) {
-      currentLang = lang;
-      btn.parentElement.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const t = I18N[lang];
-      $('ui-subtitle').innerText = t.subtitle;
-      $('ui-lbl-id').innerText = t.lblId;
-      $('ui-lbl-race').innerText = t.lblRace;
-      $('ui-lbl-travel').innerText = t.lblTravel;
-      $('ui-lbl-spec').innerText = t.lblSpec;
-      $('start-game-btn').innerText = t.startBtn;
-      $('btn-mode-walk').innerText = t.walkBtn;
-      $('btn-send-chat').innerText = t.sendBtn;
-      $('btn-ally').innerText = t.allyBtn;
-      $('btn-fight').innerText = t.fightBtn;
-      $('chat-input').placeholder = t.chatPlaceholder;
-      updateTravelOptionsUI();
-    }
-
-    function selectRace(race, btn) {
-      config.race = race;
-      btn.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      $('race-desc').innerHTML = RACES[race].desc;
-      updateTravelOptionsUI();
-    }
-
-    function updateTravelOptionsUI() {
-      const t = I18N[currentLang];
-      const specBtn = $('btn-mode-special');
-      if (config.race === 'Humano') {
-        specBtn.innerText = t.vehBtn;
-        if (config.travelMode === 'fly') config.travelMode = 'vehicle';
-      } else {
-        specBtn.innerText = t.flyBtn;
-        if (config.travelMode === 'vehicle') config.travelMode = 'fly';
-      }
-      if (config.travelMode === 'walk') {
-        $('travel-desc').innerHTML = t.walkDesc;
-      } else if (config.travelMode === 'vehicle') {
-        $('travel-desc').innerHTML = t.vehDesc;
-      } else {
-        $('travel-desc').innerHTML = t.flyDesc;
-      }
-    }
-
-    function selectTravelMode(mode, btn) {
-      if (mode !== 'walk') {
-        config.travelMode = (config.race === 'Humano') ? 'vehicle' : 'fly';
-      } else {
-        config.travelMode = 'walk';
-      }
-      btn.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      updateTravelOptionsUI();
-    }
-
-    function setOpt(key, val, btn) {
-      config[key] = val;
-      btn.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    }
-
-    // Inicializar textos
-    $('race-desc').innerHTML = RACES['Humano'].desc;
-    updateTravelOptionsUI();
-
-    function startGame() {
-      player.name = $('p-name').value.trim() || 'Kael';
-      player.age = $('p-age').value || 24;
-      player.color = $('p-color').value || '#38bdf8';
-      player.race = config.race;
-      player.spec = config.spec;
-
-      if (config.travelMode === 'vehicle' && player.race === 'Humano') {
-        player.travelMode = 'vehicle';
-        player.inVehicle = true;
-        player.fuel = 100;
-      } else if (config.travelMode === 'fly' && player.race !== 'Humano') {
-        player.travelMode = 'fly';
-      } else {
-        player.travelMode = 'walk';
-      }
-
-      $('hud-name').innerText = `${player.name} (${player.age})`;
-      $('btn-power-1').innerText = `${RACES[player.race].p1}: Listo`;
-      $('btn-power-2').innerText = `${RACES[player.race].p2}: Listo`;
-      $('creation-screen').style.display = 'none';
-
-      initMap();
-      updatePlayerVisuals();
-      updateHUD();
-    }
-
-    function initMap() {
-      map = L.map('map', { zoomControl: false, attributionControl: false }).setView([player.lat, player.lng], 18);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-
-      trailLine = L.polyline([], { color: player.color, weight: 4, opacity: 0.7 }).addTo(map);
-      playerMarker = L.marker([player.lat, player.lng], { zIndexOffset: 1000 }).addTo(map);
-      rangeCircle = L.circle([player.lat, player.lng], {
-        radius: 50, color: player.color, fillColor: player.color, fillOpacity: 0.08, weight: 1
-      }).addTo(map);
-
-      spawnWorldEntities();
-
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(pos => {
-          snapToStreetAndMove(pos.coords.latitude, pos.coords.longitude, true);
-          respawnEntitiesAroundPlayer();
-          toast('📡 GPS sincronizado en tu calle');
-        }, () => {
-          snapToStreetAndMove(player.lat, player.lng, true);
-          toast('🕹️ Modo exploración urbana activo');
-        });
-      } else {
-        snapToStreetAndMove(player.lat, player.lng, true);
-      }
-    }
-
-    // ACTUALIZA EL ÍCONO DEL JUGADOR Y LA GASOLINA JUNTO AL VEHÍCULO
-    function updatePlayerVisuals() {
-      const initialLetter = player.name.charAt(0).toUpperCase();
-      let html = '';
-
-      if (player.inVehicle && player.race === 'Humano') {
-        const fuelColor = player.fuel > 50 ? '#22c55e' : (player.fuel > 20 ? '#eab308' : '#ef4444');
-        html = `
-          <div style="position:relative;">
-            <div style="width:32px;height:32px;border-radius:10px;background:${player.color};border:3px solid #fff;box-shadow:0 0 18px ${player.color};display:flex;align-items:center;justify-content:center;font-size:16px;">🚗</div>
-            <div class="fuel-badge" style="border-color:${fuelColor};">
-              ⛽ ${Math.ceil(player.fuel)}%
-              <div class="fuel-mini-bar"><div class="fuel-mini-fill" style="width:${player.fuel}%;background:${fuelColor};"></div></div>
-            </div>
-          </div>`;
-        $('btn-toggle-travel').innerText = '🚶 Bajar del Vehículo';
-        trailLine.setStyle({ dashArray: null, weight: 5, opacity: 0.85 });
-      } else if (player.travelMode === 'fly') {
-        html = `<div style="width:32px;height:32px;border-radius:50%;background:${player.color};border:3px solid #fff;box-shadow:0 12px 22px rgba(0,0,0,0.9), 0 0 18px ${player.color};display:flex;align-items:center;justify-content:center;font-size:15px;transform:scale(1.12);">🦅</div>`;
-        $('btn-toggle-travel').innerText = '🦅 Volando (Aterrizar)';
-        trailLine.setStyle({ dashArray: '6, 8', weight: 3, opacity: 0.65 });
-      } else {
-        const scale = 1 + Math.sin(stepPhase) * 0.08;
-        html = `<div style="width:26px;height:26px;border-radius:50%;background:${player.color};border:3px solid #fff;box-shadow:0 0 12px ${player.color};display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#0f172a;transform:scale(${scale});">${initialLetter}</div>`;
-        $('btn-toggle-travel').innerText = player.race === 'Humano' ? '🚗 Buscar / Subir Auto' : '🚶 Caminando (Volar)';
-        trailLine.setStyle({ dashArray: null, weight: 4, opacity: 0.75 });
-      }
-
-      playerMarker.setIcon(L.divIcon({ className: '', html, iconSize:, iconAnchor: [15, 15] }));
-      $('hud-sub').innerText = `${player.race} · ${player.spec} · ${player.inVehicle ? '🚗 Vehículo' : (player.travelMode === 'fly' ? '🦅 Volando' : '🚶 A Pie')}`;
-    }
-
-    function toggleTravelMode() {
-      if (player.race === 'Humano') {
-        if (player.inVehicle) {
-          // Estacionar vehículo en la calle actual
-          player.inVehicle = false;
-          player.travelMode = 'walk';
-          spawnParkedCar(player.lat, player.lng, player.fuel);
-          toast('🚶 Bajaste del vehículo (quedó estacionado)');
-        } else {
-          // Buscar si hay un auto cercano para subir
-          const car = worldObjects.find(o => o.type === 'car' && map.distance([player.lat, player.lng], [o.lat, o.lng]) <= 45);
-          if (car) {
-            boardVehicle(car);
-          } else {
-            toast('🚫 No hay vehículos cerca. ¡Explora las calles!');
-          }
-        }
-      } else {
-        // Celestiales y Oscuros alternan entre caminar y volar
-        if (player.travelMode === 'walk') {
-          if (player.energy < 15) return toast('⚡ Energía insuficiente para volar');
-          player.travelMode = 'fly';
-          toast('🦅 Modo Vuelo: Atraviesa edificios');
-        } else {
-          player.travelMode = 'walk';
-          snapToStreetAndMove(player.lat, player.lng, true);
-          toast('🚶 Descendiste a las calles');
-        }
-      }
-      updatePlayerVisuals();
-    }
-
-    function boardVehicle(carObj) {
-      if (carObj.fuel <= 0 && player.fuelCans === 0) {
-        return toast('⛽ Este auto no tiene gasolina. ¡Busca un bidón!');
-      }
-      player.inVehicle = true;
-      player.travelMode = 'vehicle';
-      player.fuel = carObj.fuel;
-      if (player.fuel <= 0 && player.fuelCans > 0) {
-        player.fuelCans--;
-        player.fuel = 45;
-        toast('⛽ Usaste un bidón de reserva (+45%)');
-      }
-      map.removeLayer(carObj.marker);
-      worldObjects = worldObjects.filter(o => o !== carObj);
-      updatePlayerVisuals();
-      updateHUD();
-      toast('🚗 Subiste al vehículo');
-    }
-
-    // GENERAR VEHÍCULOS, BIDONES, SUMINISTROS Y VIAJEROS CON IDIOMAS
-    function spawnWorldEntities() {
-      // 1. Autos estacionados en calles (ocultos hasta acercarse)
-      for (let i = 0; i < 3; i++) {
-        spawnParkedCar(
-          player.lat + (Math.random() - 0.5) * 0.004,
-          player.lng + (Math.random() - 0.5) * 0.004,
-          35 + Math.floor(Math.random() * 55)
-        );
-      }
-
-      // 2. Bidones de gasolina y botiquines
-      const items = [
-        { type: 'fuel', emoji: '⛽', label: 'Gasolina (+45%)' },
-        { type: 'fuel', emoji: '⛽', label: 'Gasolina (+45%)' },
-        { type: 'medkit', emoji: '🧰', label: 'Botiquín (+35 Salud)' },
-        { type: 'crystal', emoji: '🔮', label: 'Cristal (+50 Energía)' }
-      ];
-
-      items.forEach(item => {
-        const lat = player.lat + (Math.random() - 0.5) * 0.004;
-        const lng = player.lng + (Math.random() - 0.5) * 0.004;
-        const marker = L.marker([lat, lng], {
-          icon: L.divIcon({
-            className: '',
-            html: `<div style="font-size:20px;filter:drop-shadow(0 0 6px #38bdf8);">${item.emoji}</div>`,
-            iconSize:, iconAnchor: [12, 12]
-          }),
-          opacity: 0 // Oculto hasta acercarse
-        }).addTo(map);
-        worldObjects.push({ type: item.type, label: item.label, lat, lng, marker, revealed: false });
-      });
-
-      // 3. Viajeros (NPCs) con diálogos en distintos idiomas y traducción
-      const roster = [
-        {
-          name: 'Soren', race: 'Humano', color: '#f59e0b', lvl: 2, lang: 'EN',
-          orig: "Hey traveler! Need fuel or supplies for the road?",
-          trans: { es: "¡Hola viajero! ¿Necesitas gasolina o suministros para el camino?", en: "Hey traveler! Need fuel or supplies for the road?", pt: "Ei viajante! Precisa de gasolina ou suprimentos?", fr: "Salut voyageur ! Besoin d'essence ou de provisions ?" },
-          replyOrig: "Wise choice. May our paths cross safely.",
-          replyTrans: { es: "Sabia elección. Que nuestros caminos se crucen a salvo.", en: "Wise choice. May our paths cross safely.", pt: "Sábia escolha. Que nossos caminhos se cruzem bem.", fr: "Sage décision. Que nos chemins se croisent en paix." }
-        },
-        {
-          name: 'Lyra', race: 'Celestial', color: '#22c55e', lvl: 1, lang: 'FR',
-          orig: "Les cieux veillent sur cette ville. Es-tu un allié ?",
-          trans: { es: "Los cielos vigilan esta ciudad. ¿Eres un aliado?", en: "The skies watch over this city. Are you an ally?", pt: "Os céus vigiam esta cidade. Você é um aliado?", fr: "Les cieux veillent sur cette ville. Es-tu un allié ?" },
-          replyOrig: "Que la lumière guide tes pas dans l'obscurité.",
-          replyTrans: { es: "Que la luz guíe tus pasos en la oscuridad.", en: "May the light guide your steps in the darkness.", pt: "Que a luz guie seus passos na escuridão.", fr: "Que la lumière guide tes pas dans l'obscurité." }
-        },
-        {
-          name: 'Vaelen', race: 'Oscuro', color: '#a855f7', lvl: 3, lang: 'PT',
-          orig: "As sombras escondem segredos nestas ruas... O que procura?",
-          trans: { es: "Las sombras esconden secretos en estas calles... ¿Qué buscas?", en: "Shadows hide secrets in these streets... What do you seek?", pt: "As sombras escondem segredos nestas ruas... O que procura?", fr: "Les ombres cachent des secrets ici... Que cherches-tu ?" },
-          replyOrig: "Interessante... Veremos quem sobrevive à noite.",
-          replyTrans: { es: "Interesante... Veremos quién sobrevive a la noche.", en: "Interesting... Let's see who survives the night.", pt: "Interessante... Veremos quem sobrevive à noite.", fr: "Intéressant... Voyons qui survit à la nuit." }
-        }
-      ];
-
-      roster.forEach((data, i) => {
-        const lat = player.lat + (Math.random() - 0.5) * 0.0038;
-        const lng = player.lng + (Math.random() - 0.5) * 0.0038;
-        const icon = L.divIcon({
-          className: '',
-          html: `<div style="position:relative;">
-                  <div class="npc-tag" style="border-color:${data.color};">${data.name} [${data.lang}]</div>
-                  <div style="width:22px;height:22px;border-radius:50%;background:${data.color};border:2px solid #fff;box-shadow:0 0 12px ${data.color};"></div>
-                 </div>`,
-          iconSize:, iconAnchor: [11, 11]
-        });
-
-        const marker = L.marker([lat, lng], { icon, opacity: 0 }).addTo(map);
-        const npc = { id: i, ...data, lat, lng, status: 'neutral', marker, revealed: false };
-        marker.on('click', () => { if (npc.revealed) openEncounter(npc); });
-        npcs.push(npc);
-      });
-    }
-
-    function spawnParkedCar(lat, lng, fuel) {
-      const fuelColor = fuel > 50 ? '#22c55e' : (fuel > 20 ? '#eab308' : '#ef4444');
-      const marker = L.marker([lat, lng], {
-        icon: L.divIcon({
-          className: '',
-          html: `<div style="position:relative;">
-                  <div style="font-size:22px;">🚗</div>
-                  <div class="fuel-badge" style="border-color:${fuelColor};">⛽ ${Math.ceil(fuel)}%</div>
-                 </div>`,
-          iconSize:, iconAnchor: [14, 14]
-        }),
-        opacity: 0
-      }).addTo(map);
-      worldObjects.push({ type: 'car', label: `🚗 Subir al Auto (⛽ ${Math.ceil(fuel)}%)`, lat, lng, fuel, marker, revealed: false });
-    }
-
-    function respawnEntitiesAroundPlayer() {
-      worldObjects.forEach(o => {
-        o.lat = player.lat + (Math.random() - 0.5) * 0.004;
-        o.lng = player.lng + (Math.random() - 0.5) * 0.004;
-        o.marker.setLatLng([o.lat, o.lng]);
-      });
-      npcs.forEach(npc => {
-        npc.lat = player.lat + (Math.random() - 0.5) * 0.0038;
-        npc.lng = player.lng + (Math.random() - 0.5) * 0.0038;
-        npc.marker.setLatLng([npc.lat, npc.lng]);
-      });
-      checkProximityReveal();
-    }
-
-    // AJUSTE REAL A CALLES (OSRM) PARA HUMANOS Y MODO A PIE
-    async function snapToStreetAndMove(targetLat, targetLng, forceInstant = false) {
-      if (player.travelMode === 'fly' && player.race !== 'Humano') {
-        applyPosition(targetLat, targetLng);
-        return;
-      }
-
-      const now = Date.now();
-      if (!forceInstant && (isSnapping || now - lastSnapTime < 220)) return;
-      isSnapping = true;
-      lastSnapTime = now;
-
-      try {
-        const url = `https://router.project-osrm.org/nearest/v1/foot/${targetLng},${targetLat}?number=1`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (data.code === 'Ok' && data.waypoints && data.waypoints.length > 0) {
-          const snappedLng = data.waypoints[0].location[0];
-          const snappedLat = data.waypoints[0].location[1];
-          const jumpDist = map.distance([player.lat, player.lng], [snappedLat, snappedLng]);
-          if (forceInstant || jumpDist < 42) {
-            applyPosition(snappedLat, snappedLng);
-          }
-        }
-      } catch (e) {
-        applyPosition(targetLat, targetLng);
-      } finally {
-        isSnapping = false;
-      }
-    }
-
-    function applyPosition(newLat, newLng) {
-      const movedDist = map.distance([player.lat, player.lng], [newLat, newLng]);
-      if (movedDist > 0.5) {
-        stepPhase += 0.7;
-        trailCoords.push([newLat, newLng]);
-        if (trailCoords.length > 45) trailCoords.shift();
-        trailLine.setLatLngs(trailCoords);
-
-        // Consumo de gasolina finito al conducir
-        if (player.inVehicle && player.race === 'Humano') {
-          player.fuel = Math.max(0, player.fuel - (movedDist * 0.14));
-          if (player.fuel <= 0) {
-            player.fuel = 0;
-            player.inVehicle = false;
-            player.travelMode = 'walk';
-            spawnParkedCar(newLat, newLng, 0);
-            toast('⛽ ¡Sin gasolina! Bajaste del vehículo');
-          }
-        }
-      }
-
-      player.lat = newLat;
-      player.lng = newLng;
-      playerMarker.setLatLng([newLat, newLng]);
-      rangeCircle.setLatLng([newLat, newLng]);
-      map.panTo([newLat, newLng], { animate: false });
-      updatePlayerVisuals();
-      checkProximityReveal();
-    }
-
-    // REVELAR COSAS Y ACTIVAR INTERACCIÓN AL ACERCARSE
-    function checkProximityReveal() {
-      const revealRadius = 85;
-      const interactRadius = 38;
-      let closestObj = null;
-      let minDist = interactRadius;
-
-      // 1. Revisar objetos y autos
-      worldObjects.forEach(obj => {
-        const dist = map.distance([player.lat, player.lng], [obj.lat, obj.lng]);
-        if (dist <= revealRadius) {
-          if (!obj.revealed) {
-            obj.revealed = true;
-            obj.marker.setOpacity(1);
-          }
-          if (dist <= minDist) {
-            // Si ya va en vehículo, no mostrar botón de subir a otro auto
-            if (obj.type === 'car' && player.inVehicle) return;
-            minDist = dist;
-            closestObj = { kind: 'object', data: obj };
-          }
-        } else if (obj.revealed) {
-          obj.revealed = false;
-          obj.marker.setOpacity(0);
-        }
-      });
-
-      // 2. Revisar viajeros (NPCs)
-      npcs.forEach(npc => {
-        if (npc.status === 'defeated') return;
-        const dist = map.distance([player.lat, player.lng], [npc.lat, npc.lng]);
-        if (dist <= revealRadius) {
-          if (!npc.revealed) {
-            npc.revealed = true;
-            npc.marker.setOpacity(1);
-          }
-          if (dist <= minDist && !activeNpc) {
-            minDist = dist;
-            closestObj = { kind: 'npc', data: npc };
-          }
-        } else if (npc.revealed) {
-          npc.revealed = false;
-          npc.marker.setOpacity(0);
-        }
-      });
-
-      nearbyInteractable = closestObj;
-      const btn = $('interact-btn');
-      if (closestObj) {
-        btn.style.display = 'block';
-        btn.innerText = closestObj.kind === 'object' ? closestObj.data.label : `💬 Hablar con ${closestObj.data.name}`;
-      } else {
-        btn.style.display = 'none';
-      }
-    }
-
-    function triggerInteraction() {
-      if (!nearbyInteractable) return;
-      if (nearbyInteractable.kind === 'npc') {
-        openEncounter(nearbyInteractable.data);
-        return;
-      }
-
-      const obj = nearbyInteractable.data;
-      if (obj.type === 'car') {
-        boardVehicle(obj);
-      } else if (obj.type === 'fuel') {
-        if (player.inVehicle) {
-          player.fuel = Math.min(100, player.fuel + 45);
-          updatePlayerVisuals();
-          toast('⛽ Tanque recargado (+45%)');
-        } else {
-          player.fuelCans++;
-          toast('⛽ Guardaste 1 Bidón de Gasolina');
-        }
-        map.removeLayer(obj.marker);
-        worldObjects = worldObjects.filter(o => o !== obj);
-      } else if (obj.type === 'medkit') {
-        player.hp = Math.min(100, player.hp + 35);
-        toast('🧰 Botiquín usado (+35 Salud)');
-        map.removeLayer(obj.marker);
-        worldObjects = worldObjects.filter(o => o !== obj);
-      } else if (obj.type === 'crystal') {
-        player.energy = 100;
-        toast('🔮 Energía restaurada al 100%');
-        map.removeLayer(obj.marker);
-        worldObjects = worldObjects.filter(o => o !== obj);
-      }
-
-      updateHUD();
-      checkProximityReveal();
-    }
-
-    function usePower1() {
-      if (cd1 > 0) return;
-      if (player.energy < 20) return toast('⚡ Energía insuficiente');
-      player.energy -= 20;
-      cd1 = 8;
-      $('btn-power-1').classList.add('active');
-
-      if (player.race === 'Humano') {
-        player.hp = Math.min(100, player.hp + 30);
-        toast('🛡️ Escudo Táctico: +30 Salud');
-      } else if (player.race === 'Celestial') {
-        rangeCircle.setRadius(105);
-        setTimeout(() => rangeCircle.setRadius(50), 5000);
-        toast('✨ Aura Divina: Radar expandido');
-      } else {
-        toast('🌑 Velo Nocturno: Sigilo activo');
-      }
-      updateHUD();
-    }
-
-    function usePower2() {
-      if (cd2 > 0) return;
-      if (player.energy < 25) return toast('⚡ Energía insuficiente');
-      player.energy -= 25;
-      cd2 = 5;
-      $('btn-power-2').classList.add('active');
-
-      const jumpLat = player.lat + (lastDir.y * -0.0006);
-      const jumpLng = player.lng + (lastDir.x * 0.0006);
-      if (player.travelMode === 'fly' && player.race !== 'Humano') {
-        applyPosition(jumpLat, jumpLng);
-      } else {
-        snapToStreetAndMove(jumpLat, jumpLng, true);
-      }
-      toast(`⚡ ${RACES[player.race].p2} ejecutado`);
-      updateHUD();
-    }
-
-    // REGENERACIÓN Y CONSUMO EN VUELO
-    setInterval(() => {
-      if (player.travelMode === 'fly' && player.race !== 'Humano') {
-        player.energy = Math.max(0, player.energy - 2);
-        if (player.energy <= 0) {
-          player.travelMode = 'walk';
-          snapToStreetAndMove(player.lat, player.lng, true);
-          updatePlayerVisuals();
-          toast('⚡ Sin energía: Aterrizaste en la calle');
-        }
-      } else if (player.energy < 100) {
-        player.energy = Math.min(100, player.energy + 2);
-      }
-
-      if (cd1 > 0) {
-        cd1--;
-        $('btn-power-1').innerText = cd1 > 0 ? `${RACES[player.race].p1}: ${cd1}s` : `${RACES[player.race].p1}: Listo`;
-        if (cd1 === 0) $('btn-power-1').classList.remove('active');
-      }
-      if (cd2 > 0) {
-        cd2--;
-        $('btn-power-2').innerText = cd2 > 0 ? `${RACES[player.race].p2}: ${cd2}s` : `${RACES[player.race].p2}: Listo`;
-        if (cd2 === 0) $('btn-power-2').classList.remove('active');
-      }
-      updateHUD();
-    }, 1000);
-
-    // DIÁLOGOS CON TRADUCCIÓN INSTANTÁNEA
-    function openEncounter(npc) {
-      activeNpc = npc;
-      chatTranslated = false;
-      $('btn-translate').innerText = I18N[currentLang].translateBtn;
-      $('chat-name').innerText = npc.name;
-      $('chat-race').innerText = `${npc.race} · Nv.${npc.lvl} · Idioma: ${npc.lang}`;
-      renderChatMessages();
-      $('encounter-modal').style.display = 'flex';
-    }
-
-    function toggleTranslate() {
-      chatTranslated = !chatTranslated;
-      $('btn-translate').innerText = chatTranslated ? I18N[currentLang].originalBtn : I18N[currentLang].translateBtn;
-      renderChatMessages();
-    }
-
-    function renderChatMessages() {
-      if (!activeNpc) return;
-      const msg1 = chatTranslated ? activeNpc.trans[currentLang] : activeNpc.orig;
-      const tag = chatTranslated ? `<span class="msg-lang-tag">Traducido de [${activeNpc.lang}]</span>` : `<span class="msg-lang-tag">Original [${activeNpc.lang}]</span>`;
-      let html = `
-        <div class="msg-sys">Encuentro cercano con ${activeNpc.name}</div>
-        <div class="msg-bubble msg-them">${msg1}${tag}</div>
-      `;
-      if (activeNpc.hasReplied) {
-        const msg2 = chatTranslated ? activeNpc.replyTrans[currentLang] : activeNpc.replyOrig;
-        html += `<div class="msg-bubble msg-them">${msg2}${tag}</div>`;
-      }
-      $('chat-messages').innerHTML = html;
-      $('chat-messages').scrollTop = $('chat-messages').scrollHeight;
-    }
-
-    function closeEncounter() {
-      $('encounter-modal').style.display = 'none';
-      activeNpc = null;
-    }
-
-    function sendChatMsg() {
-      const input = $('chat-input');
-      const txt = input.value.trim();
-      if (!txt || !activeNpc) return;
-      $('chat-messages').innerHTML += `<div class="msg-bubble msg-me">${txt}</div>`;
-      input.value = '';
-      setTimeout(() => {
-        if (!activeNpc) return;
-        activeNpc.hasReplied = true;
-        const reply = chatTranslated ? activeNpc.replyTrans[currentLang] : activeNpc.replyOrig;
-        const tag = chatTranslated ? `<span class="msg-lang-tag">Traducido de [${activeNpc.lang}]</span>` : `<span class="msg-lang-tag">Original [${activeNpc.lang}]</span>`;
-        $('chat-messages').innerHTML += `<div class="msg-bubble msg-them">${reply}${tag}</div>`;
-        $('chat-messages').scrollTop = $('chat-messages').scrollHeight;
-      }, 450);
-    }
-
-    function resolveEncounter(type) {
-      if (!activeNpc) return;
-      if (type === 'ally') {
-        activeNpc.status = 'ally';
-        player.allies++;
-        if (player.race === 'Humano') {
-          player.fuelCans++;
-          toast(`🤝 ${activeNpc.name} es tu aliado (+1 Bidón de Gasolina)`);
-        } else {
-          toast(`🤝 ${activeNpc.name} ahora es tu aliado`);
-        }
-      } else {
-        activeNpc.status = 'defeated';
-        player.hp = Math.max(15, player.hp - 15);
-        player.lvl++;
-        map.removeLayer(activeNpc.marker);
-        toast(`⚔️ ¡Victoria contra ${activeNpc.name}! Subiste a Nv.${player.lvl}`);
-      }
-      updateHUD();
-      closeEncounter();
-      checkProximityReveal();
-    }
-
-    function updateHUD() {
-      $('line-health').style.width = player.hp + '%';
-      $('line-secondary').style.width = player.energy + '%';
-      $('hud-lvl').innerText = `Nv.${player.lvl}`;
-      $('hud-allies').innerText = `Aliados ${player.allies}`;
-      $('hud-energy').innerText = `Energía: ${player.energy}% | Bidones: ${player.fuelCans}`;
-    }
-
-    // JOYSTICK TÁCTIL
-    const joyZone = $('joystick-zone'), joyKnob = $('joystick-knob');
-    let active = false, dx = 0, dy = 0, lastDir = { x: 0, y: -1 };
-
-    joyZone.addEventListener('touchstart', e => { active = true; updateJoy(e.touches[0]); });
-    joyZone.addEventListener('touchmove', e => { if (active) { e.preventDefault(); updateJoy(e.touches[0]); } });
-    joyZone.addEventListener('touchend', () => {
-      active = false; dx = 0; dy = 0;
-      joyKnob.style.transform = 'translate(0px, 0px)';
-    });
-
-    function updateJoy(touch) {
-      const r = joyZone.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      let ox = touch.clientX - cx, oy = touch.clientY - cy;
-      const dist = Math.hypot(ox, oy), max = 35;
-      if (dist > max) { ox = (ox / dist) * max; oy = (oy / dist) * max; }
-      joyKnob.style.transform = `translate(${ox}px, ${oy}px)`;
-      dx = ox / max; dy = oy / max;
-      if (dist > 5) lastDir = { x: dx, y: dy };
-    }
-
-    setInterval(() => {
-      if (active && (Math.abs(dx) > 0.08 || Math.abs(dy) > 0.08)) {
-        const isSpecial = (player.inVehicle || player.travelMode === 'fly');
-        const mult = isSpecial ? RACES[player.race].specialSpeed : RACES[player.race].walkSpeed;
-        const spd = 0.000022 * mult;
-        const targetLat = player.lat - dy * spd;
-        const targetLng = player.lng + dx * spd;
-
-        if (player.travelMode === 'fly' && player.race !== 'Humano') {
-          applyPosition(targetLat, targetLng);
-        } else {
-          snapToStreetAndMove(targetLat, targetLng, false);
-        }
-      }
-    }, 60);
-
-    function toast(msg) {
-      const t = $('toast');
-      t.innerText = msg;
-      t.style.display = 'block';
-      clearTimeout(t._t);
-      t._t = setTimeout(() => t.style.display = 'none', 2400);
-    }
-  </script>
-</body>
-</html>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const SK='#fdf2e9,#fae5d3,#f5cba7,#e59866,#ca6f1e,#873600,#4a235a,#cbd5e1'.split(',');
+const EY='#38bdf8,#22c55e,#facc15,#ef4444,#a855f7,#f8fafc'.split(',');
+const HS={Hombre:'Rapado Militar,Corto Despeinado,Coleta Guerrero,Cresta Mohawk'.split(','),Mujer:'Melena Lisa,Ondulado Largo,Coleta Alta,Dos Trenzas,Corte Bob,Con Flequillo,Moño Recogido,Rapado Lateral'.split(','),Hermafrodita:'Media Melena,Coleta Media,Trenza Lateral,Corte Shaggy,Largo Flequillo,Moño Suelto'.split(',')};
+const HC={Hombre:'#0f172a,#451a03,#eab308,#e2e8f0'.split(','),Mujer:'#0f172a,#451a03,#facc15,#b91c1c,#f8fafc,#0284c7,#6b21a8,#94a3b8'.split(','),Hermafrodita:'#0f172a,#5c2d16,#fde047,#94a3b8,#7e22ce,#06b6d4'.split(',')};
+const OT={Humano:'Streetwear,Gabardina,Deportivo'.split(','),Celestial:'Túnica 1,Túnica 2,Túnica 3'.split(','),Oscuro:'Sombrío,Obsidiana,Abisal'.split(',')};
+const RI={Humano:'Humano: Apariencia natural.',Celestial:'Celestial: Destello de aureola y alas apenas visibles.',Oscuro:'Oscuro: Cola articulada y cuernos esculpidos.'};
+const CI={Civil:'Civil: Nv.1, +60% regeneración y sigilo.',Explorador:'Explorador: Nv.2, +25% Energía y +30% radar.',Asesino:'Asesino: Nv.3, +25% Velocidad y +35% parry.',Guerrero:'Guerrero: Nv.4, +35% Salud y +25% ataque.'};
+const CLS_DATA={Civil:{lv:1,hp:100,en:115,spd:1.05,dmg:0.85,pry:1.0,rad:105,reg:1.6},Explorador:{lv:2,hp:100,en:125,spd:1.05,dmg:1.0,pry:1.0,rad:125,reg:1.0},Asesino:{lv:3,hp:95,en:110,spd:1.25,dmg:1.1,pry:1.35,rad:100,reg:1.0},Guerrero:{lv:4,hp:135,en:100,spd:0.95,dmg:1.25,pry:1.1,rad:95,reg:1.0}};
+const RANKS={Humano:'Recluta,Centinela,Centinela,Comandante,Comandante,Paladín,Paladín,Paladín,Gran Mariscal,Gran Mariscal,Gran Mariscal,Eterno'.split(','),Celestial:'Acólito,Querubín,Querubín,Arcángel,Arcángel,Serafín,Serafín,Serafín,Trono de Luz,Trono de Luz,Trono de Luz,Divino Eterno'.split(','),Oscuro:'Sombra Menor,Acechador,Acechador,Señor Nocturno,Señor Nocturno,Abisal,Abisal,Abisal,Monarca Oscuro,Monarca Oscuro,Monarca Oscuro,Soberano Eterno'.split(',')};
+const RACE_ACT={Humano:{pwr:'Escudo',dsh:'Sprint'},Celestial:{pwr:'Vuelo',dsh:'Destello'},Oscuro:{pwr:'Velo',dsh:'Sombra'}};
+let cfg={name:'Kael',age:24,energy:'#38bdf8',race:'Humano',horn:0,id:'Hombre',height:'Promedio',build:'Atlético',skin:'#f5cba7',eye:'#38bdf8',hairStyle:1,hairColor:'#0f172a',outfit:0,cls:'Civil'};
+let p={},W={enemies:[],gates:[],shadows:[],projs:[],boss:null,lightFlash:0,timeSlow:0,lock:null},joy={x:0,y:0,act:false},inGame=false;
+function mkSw(id,arr,k){const el=$(id);el.innerHTML='';arr.forEach(col=>{const d=document.createElement('div');d.className='sw'+(cfg[k]===col?' on':'');d.style.background=col;d.onclick=()=>{cfg[k]=col;el.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));d.classList.add('on');};el.appendChild(d);});}
+function mkHr(){const s=HS[cfg.id],c=HC[cfg.id];if(cfg.hairStyle>=s.length)cfg.hairStyle=0;cfg.hairColor=c.at(0);$('l-hr').textContent='6. Cabello ('+s.length+' cortes · '+c.length+' colores)';const bx=$('hr-s');bx.innerHTML='';s.forEach((n,i)=>{const b=document.createElement('div');b.className='op'+(cfg.hairStyle===i?' on':'');b.textContent=n;b.onclick=()=>{cfg.hairStyle=i;bx.querySelectorAll('.op').forEach(x=>x.classList.remove('on'));b.classList.add('on');};bx.appendChild(b);});mkSw('hr-c',c,'hairColor');}
+function mkOt(){const l=OT[cfg.race];$('l-ot').textContent='7. Vestimenta Base ('+cfg.race+' · Sin Armadura)';const bx=$('ot-o');bx.innerHTML='';l.forEach((n,i)=>{const b=document.createElement('div');b.className='op'+(cfg.outfit===i?' on':'');b.textContent=n;b.onclick=()=>{cfg.outfit=i;bx.querySelectorAll('.op').forEach(x=>x.classList.remove('on'));b.classList.add('on');};bx.appendChild(b);});}
+function updTag(){cfg.name=$('in-n').value.trim()||'Kael';$('tag').textContent=cfg.name+' · '+cfg.race+' · '+cfg.id+' · '+cfg.height+'/'+cfg.build+' · '+cfg.cls;}
+function grp(id,fn){$(id).querySelectorAll('.op').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('.op').forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(b.dataset.v);updTag();});}
+grp('g-r',v=>{cfg.race=v;cfg.outfit=0;$('d-r').textContent=RI[v];$('b-hn').style.display=v==='Oscuro'?'block':'none';mkOt();});
+grp('g-hn',v=>cfg.horn=Number(v));grp('g-id',v=>{cfg.id=v;mkHr();});grp('g-h',v=>cfg.height=v);grp('g-b',v=>cfg.build=v);grp('g-c',v=>{cfg.cls=v;$('d-c').textContent=CI[v];});
+$('in-n').oninput=updTag;$('in-a').oninput=e=>cfg.age=Number(e.target.value)||24;$('in-c').oninput=e=>cfg.energy=e.target.value;
+mkSw('sw-s',SK,'skin');mkSw('sw-e',EY,'eye');mkHr();mkOt();
+const cv=$('cv'),ctx=cv.getContext('2d');let cam={yaw:0.35,pitch:0.08,zoom:1.2,px:0,py:0};
+$('rst').onclick=()=>cam={yaw:0,pitch:0.06,zoom:1.2,px:0,py:0};
+function r3(x,y,z,yw,pt){const cy=Math.cos(yw),sy=Math.sin(yw),x1=x*cy-z*sy,z1=x*sy+z*cy,cp=Math.cos(pt),sp=Math.sin(pt),y2=y*cp-z1*sp,z2=y*sp+z1*cp,sc=260/(260+z2+160);return{x:x1*sc,y:y2*sc,z:z2,sc};}
+function renderAvatar(c,w,h,cm,skip){
+  const m=cm||cam;if(!skip)c.clearRect(0,0,w,h);c.save();c.translate(w/2+m.px,h*0.54+m.py);c.scale(m.zoom,m.zoom);
+  const hS=cfg.height==='Alto'?1.14:cfg.height==='Bajo'?0.86:1,bS=cfg.build==='Robusto'?1.34:cfg.build==='Delgado'?0.78:1;
+  const iS=cfg.id==='Hombre'?1.14:cfg.id==='Mujer'?0.86:1.02,iH=cfg.id==='Mujer'?1.20:cfg.id==='Hermafrodita'?1.14:0.90;
+  const P=(x,y,z)=>r3(x*bS,y*hS,z*bS,m.yaw,m.pitch);const q=[];const add=(z,fn)=>q.push({z,fn});
+  const seg=(a,b,r1,r2,col)=>{add((a.z+b.z)/2,()=>{const dx=b.x-a.x,dy=b.y-a.y,ang=Math.atan2(dy,dx);c.fillStyle=col;c.beginPath();c.arc(a.x,a.y,r1*a.sc*bS,ang+1.57,ang-1.57);c.arc(b.x,b.y,r2*b.sc*bS,ang-1.57,ang+1.57);c.closePath();c.fill();});};
+  add(40,()=>{c.strokeStyle=cfg.energy;c.lineWidth=1.8;c.beginPath();for(let a=0;a<=6.4;a+=0.2){const pt=P(Math.cos(a)*28,56,Math.sin(a)*28);a===0?c.moveTo(pt.x,pt.y):c.lineTo(pt.x,pt.y);}c.stroke();});
+  let topC=cfg.race==='Humano'?(cfg.outfit===0?'#1d4ed8':cfg.outfit===1?'#334155':'#0f766e'):cfg.race==='Celestial'?(cfg.outfit===0?'#f8fafc':cfg.outfit===1?'#fef9c3':'#e0f2fe'):(cfg.outfit===0?'#18181b':cfg.outfit===1?'#2e1065':'#090d16');
+  let topDark=cfg.race==='Humano'?(cfg.outfit===0?'#1e3a8a':cfg.outfit===1?'#1e293b':'#115e59'):cfg.race==='Celestial'?'#e2e8f0':'#050507';
+  let botC=cfg.race==='Celestial'?topC:cfg.race==='Oscuro'?'#09090b':'#1e293b',trmC=cfg.race==='Celestial'?'#facc15':cfg.race==='Oscuro'?'#a855f7':cfg.energy;
+  if(cfg.race==='Oscuro'){const t0=P(0,15,-6),t1=P(0,22,-18),t2=P(3,20,-30),t3=P(7,11,-38),tTip=P(10,5,-43);seg(t0,t1,3.2,2.5,'#18181b');seg(t1,t2,2.5,1.8,'#18181b');seg(t2,t3,1.8,1.1,'#2e1065');add(tTip.z,()=>{c.fillStyle='#a855f7';c.beginPath();c.moveTo(tTip.x,tTip.y);c.lineTo(t3.x-3,t3.y-2);c.lineTo(t3.x+3,t3.y+2);c.closePath();c.fill();});}
+  if(cfg.race==='Celestial'){'-1,1'.split(',').forEach(s=>{const k=Number(s),w0=P(k*4,-16,-5),w1=P(k*36,-40,-15),w2=P(k*42,-16,-18),w3=P(k*24,6,-12);add((w1.z+w2.z)/2,()=>{c.fillStyle='rgba(254,249,195,0.14)';c.strokeStyle='rgba(250,204,21,0.26)';c.lineWidth=1;c.beginPath();c.moveTo(w0.x,w0.y);c.quadraticCurveTo(w1.x,w1.y,w2.x,w2.y);c.lineTo(w3.x,w3.y);c.closePath();c.fill();c.stroke();});});}
+  const hX=7.8*iH,sX=12.8*iS;
+  '-1,1'.split(',').forEach(s=>{const k=Number(s),hp=P(k*hX,16,0),kn=P(k*hX,35,1.5),ft=P(k*hX,53,0),toe=P(k*hX,55,6);seg(hp,kn,5.6,4.6,botC);seg(kn,ft,4.5,3.8,topDark);seg(ft,toe,3.6,2.8,'#0f172a');});
+  if(cfg.race==='Celestial'||(cfg.race==='Oscuro'&&cfg.outfit===2)){const f1=P(-hX-3,15,5),f2=P(hX+3,15,5),f3=P(hX+7,47,6),f4=P(-hX-7,47,6);add(f3.z,()=>{c.fillStyle=topC;c.beginPath();c.moveTo(f1.x,f1.y);c.lineTo(f2.x,f2.y);c.lineTo(f3.x,f3.y);c.lineTo(f4.x,f4.y);c.closePath();c.fill();c.strokeStyle=trmC;c.lineWidth=1;c.stroke();});}
+  const sLF=P(-sX,-20,5),sRF=P(sX,-20,5),hLF=P(-hX,16,4.5),hRF=P(hX,16,4.5),sLB=P(-sX,-20,-5),sRB=P(sX,-20,-5),hLB=P(-hX,16,-4.5),hRB=P(hX,16,-4.5);
+  add((sLF.z+hRF.z)/2,()=>{c.fillStyle=topC;c.beginPath();c.moveTo(sLF.x,sLF.y);c.lineTo(sRF.x,sRF.y);c.lineTo(hRF.x,hRF.y);c.lineTo(hLF.x,hLF.y);c.closePath();c.fill();c.strokeStyle=trmC;c.lineWidth=1.4;c.stroke();});
+  add((sLB.z+hRB.z)/2,()=>{c.fillStyle=topDark;c.beginPath();c.moveTo(sLB.x,sLB.y);c.lineTo(sRB.x,sRB.y);c.lineTo(hRB.x,hRB.y);c.lineTo(hLB.x,hLB.y);c.closePath();c.fill();});
+  if(cfg.id==='Mujer'||cfg.id==='Hermafrodita'){'-1,1'.split(',').forEach(s=>{const k=Number(s),bp=P(k*4.5,-9,7.8);add(bp.z,()=>{c.fillStyle='rgba(255,255,255,0.2)';c.beginPath();c.arc(bp.x,bp.y,4.4*bp.sc*bS,0,6.3);c.fill();});});}
+  const slC=(cfg.race==='Humano'&&cfg.outfit===2)?cfg.skin:topC;
+  '-1,1'.split(',').forEach(s=>{const k=Number(s),sh=P(k*(sX+1),-18,0),el=P(k*(sX+4),-2,-1),hd=P(k*(sX+5),14,2);seg(sh,el,4.3,3.7,slC);seg(el,hd,3.6,3.0,cfg.outfit===1?slC:cfg.skin);});
+  seg(P(0,-22,0),P(0,-28,0),4.5,4.2,cfg.skin);const head=P(0,-35,0),hRad=11.5*head.sc*bS;
+  add(head.z,()=>{c.fillStyle=cfg.skin;c.beginPath();c.arc(head.x,head.y,hRad,0,6.3);c.fill();});
+  '-1,1'.split(',').forEach(s=>{const k=Number(s),ey=P(k*4.2,-35.5,10.2),br=P(k*4.2,-38.8,10.4),brOut=P(k*6.8,-38.2,9.5);add(ey.z,()=>{const ew=2.6*ey.sc*bS,eh=1.7*ey.sc;c.fillStyle=cfg.race==='Oscuro'?'#1e1b4b':'#ffffff';c.beginPath();c.ellipse(ey.x,ey.y,ew,eh,0,0,6.3);c.fill();c.fillStyle=cfg.eye;c.beginPath();c.arc(ey.x,ey.y,eh*0.85,0,6.3);c.fill();c.fillStyle='#090d16';c.beginPath();c.arc(ey.x,ey.y,eh*0.42,0,6.3);c.fill();c.strokeStyle=cfg.hairColor;c.lineWidth=1.6*ey.sc;c.beginPath();c.moveTo(br.x,br.y);c.lineTo(brOut.x,brOut.y);c.stroke();});});
+  const hTop=P(0,-45.5,0),hBack=P(0,-34,-10.5);
+$('go').onclick=()=>{
+  const off=document.createElement('canvas');off.width=180;off.height=220;const oc=off.getContext('2d');
+  renderAvatar(oc,180,220,{yaw:0.2,pitch:0.05,zoom:1.3,px:0,py:0});$('im-f').src=off.toDataURL();
+  renderAvatar(oc,180,220,{yaw:3.34,pitch:0.05,zoom:1.3,px:0,py:0});$('im-b').src=off.toDataURL();
+  $('c-sum').innerHTML='<b>'+cfg.name+'</b> ('+cfg.age+' años) · '+cfg.race+'<br>Clase: <b>'+cfg.cls+'</b> ('+getRank(cfg.race,CLS_DATA[cfg.cls].lv)+')<br>Complexión: '+cfg.height+' / '+cfg.build;
+  $('cm').style.display='flex';
+};
+$('c-ed').onclick=()=>$('cm').style.display='none';
+$('c-ok').onclick=()=>{$('cm').style.display='none';$('menu').style.display='none';$('game-ui').style.display='block';startWorld();};
+
+let gCv,gCx,mCv,mCx,tiles={};
+const VWS=[{n:'👁️ 1ª Pers',z:19,sc:2.1,tilt:0.58},{n:'🎥 3ª Pers',z:19,sc:1.45,tilt:0.72},{n:'📍 Táctica',z:18,sc:1.1,tilt:1},{n:'🗺️ Sector',z:15,sc:1.05,tilt:1}];
+function getRank(r,l){const a=RANKS[r];return a.at(Math.min(l-1,a.length-1));}
+function toast(m){const t=$('g-toast');t.textContent=m;t.style.display='block';clearTimeout(t._id);t._id=setTimeout(()=>t.style.display='none',2200);}
+function updHUD(){$('g-nm').textContent=p.av.name+' · '+p.av.race+' ('+p.av.cls+')';$('g-rk').textContent='Nv.'+p.lv+' · '+getRank(p.av.race,p.lv);$('g-hp').style.width=(p.hp/p.maxHp*100)+'%';$('g-en').style.width=(p.en/p.maxEn*100)+'%';}
+
+function startWorld(){
+  const st=CLS_DATA[cfg.cls],ra=RACE_ACT[cfg.race];
+  p={av:Object.assign({},cfg),lat:19.4326,lng:-99.1332,yaw:0,vw:1,lv:st.lv,baseLv:st.lv,hp:st.hp,maxHp:st.hp,en:st.en,maxEn:st.en,spd:st.spd,dmg:Math.round(24*st.dmg),pry:st.pry,rad:st.rad*0.000003,reg:0.08*st.reg,z:0,vz:0,jumps:0,glide:false,fly:0,veil:0,shield:0,atkT:0,atkType:0,pryT:0,dshT:0,cdPwr:0,cdDsh:0,tool:0,tools:{hook:false,blade:false,chrono:false}};
+  $('sat-pwr').textContent=ra.pwr;$('sat-dsh').innerHTML='⚡<br>'+ra.dsh;
+  spawnEntities();updHUD();inGame=true;
+  gCv=$('g-cv');gCx=gCv.getContext('2d');mCv=document.createElement('canvas');mCx=mCv.getContext('2d',{willReadFrequently:true});
+  const rsz=()=>{gCv.width=mCv.width=window.innerWidth;gCv.height=mCv.height=window.innerHeight;};rsz();window.addEventListener('resize',rsz);
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(pos=>{p.lat=pos.coords.latitude;p.lng=pos.coords.longitude;spawnEntities();toast('📡 GPS sincronizado');},()=>toast('🕹️ Modo libre activo'));
+  requestAnimationFrame(gameLoop);
+}
+
+function spawnEntities(){
+  W.enemies=[
+    {id:1,n:'Centinela Abisal',race:'Oscuro',hp:70,max:70,lat:p.lat+0.00045,lng:p.lng-0.0002,stun:0,blind:0,cd:0,drop:'hook',col:'#9333ea'},
+    {id:2,n:'Coloso de Ceniza',race:'Humano',hp:115,max:115,lat:p.lat-0.0005,lng:p.lng-0.00045,stun:0,blind:0,cd:0,drop:'blade',col:'#dc2626'},
+    {id:3,n:'Vigilante Luz',race:'Celestial',hp:95,max:95,lat:p.lat+0.00065,lng:p.lng+0.00055,stun:0,blind:0,cd:0,drop:'chrono',col:'#facc15'}
+  ];
+  W.gates=[{id:'g1',n:'Abismo Roto',req:'hook',lat:p.lat+0.0008,lng:p.lng,open:false,col:'#a855f7'},{id:'g2',n:'Cristal Sello',req:'blade',lat:p.lat,lng:p.lng-0.00085,open:false,col:'#f97316'}];
+  W.shadows=[{lat:p.lat+0.00015,lng:p.lng+0.00018,r:0.00022},{lat:p.lat-0.00025,lng:p.lng+0.0002,r:0.00025},{lat:p.lat+0.0004,lng:p.lng-0.00035,r:0.00025},{lat:p.lat-0.0003,lng:p.lng-0.0005,r:0.00028}];
+  W.boss={n:'TITÁN DEL ABISMO',race:'Oscuro',hp:450,max:450,lat:p.lat+0.0012,lng:p.lng+0.0001,armor:true,stun:0,blind:0,cd:0,alive:true};
+}
+
+function ll2px(lat,lng,z){const s=256*Math.pow(2,z),x=(lng+180)/360*s,r=lat*Math.PI/180,y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s;return{x,y};}
+function getTile(z,tx,ty){const k=z+'_'+tx+'_'+ty;if(!tiles[k]){const img=new Image();img.crossOrigin='anonymous';img.src=['https:/','tile.openstreetmap.org',z,tx,ty+'.png'].join('/');tiles[k]=img;}return tiles[k];}
+function scanTerrain(lat,lng){const v=VWS[p.vw];if(!mCx||v.z<17)return'call';const pc=ll2px(p.lat,p.lng,v.z),nc=ll2px(lat,lng,v.z),sx=Math.round(gCv.width/2+(nc.x-pc.x)*v.sc),sy=Math.round(gCv.height/2+(nc.y-pc.y)*v.sc);if(sx<5||sy<5||sx>=gCv.width-5||sy>=gCv.height-5)return'call';try{const d=mCx.getImageData(sx,sy,1,1).data;if(d[3]<10)return'call';if(d[2]>190&&d[0]<185&&d[1]>175)return'agua';if(d[1]>205&&d[0]<225&&d[2]<195&&d[1]-d[0]>8)return'parq';if(d[0]>195&&d[0]<238&&d[1]>190&&d[1]<235&&d[2]>185&&d[2]<230&&Math.abs(d[0]-d[2])<18)return'edif';}catch(e){}return'call';}
+function isBlocked(lat,lng){if(p.fly>0||p.veil>0||p.z>12)return false;for(let g of W.gates)if(!g.open&&Math.hypot(lat-g.lat,lng-g.lng)<0.00022)return true;const t=scanTerrain(lat,lng);return t==='edif'||t==='agua';}
+function inDirectShadow(){for(let s of W.shadows)if(Math.hypot(p.lat-s.lat,p.lng-s.lng)<=s.r)return true;return scanTerrain(p.lat,p.lng)==='edif';}
+
+function gameLoop(){
+  if(!gCx||!inGame)return;
+  const v=VWS[p.vw],w=gCv.width,h=gCv.height,hw=w/2,hh=h*0.60,pc=ll2px(p.lat,p.lng,v.z),ts=256*v.sc,rot=-p.yaw;
+  if(p.z>0||p.vz>0){p.z+=p.vz;p.vz-=(p.glide&&p.vz<0)?0.12:0.48;if(p.z<=0){p.z=0;p.vz=0;p.jumps=0;p.glide=false;}}
+  if(W.lock&&W.lock.hp>0)p.yaw=Math.atan2(W.lock.lng-p.lng,W.lock.lat-p.lat);
+  if(W.lightFlash>0)W.lightFlash--;if(W.timeSlow>0)W.timeSlow--;if(p.atkT>0)p.atkT--;if(p.pryT>0)p.pryT--;if(p.dshT>0)p.dshT--;
+
+  mCx.clearRect(0,0,w,h);const reach=Math.hypot(w,h)/v.sc;
+  for(let tx=Math.floor((pc.x-reach)/256);tx<=Math.floor((pc.x+reach)/256);tx++)for(let ty=Math.floor((pc.y-reach)/256);ty<=Math.floor((pc.y+reach)/256);ty++){const img=getTile(v.z,tx,ty);if(img.complete&&img.naturalWidth)mCx.drawImage(img,Math.floor(w/2+(tx*256-pc.x)*v.sc),Math.floor(h/2+(ty*256-pc.y)*v.sc),Math.ceil(ts),Math.ceil(ts));}
+  gCx.fillStyle='#090d16';gCx.fillRect(0,0,w,h);gCx.save();gCx.translate(hw,hh);gCx.scale(1,v.tilt);gCx.rotate(rot);
+  gCx.filter=W.timeSlow>0?'invert(92%) hue-rotate(240deg) contrast(130%)':'invert(92%) hue-rotate(180deg) contrast(118%) brightness(88%)';
+  gCx.drawImage(mCv,-w/2,-h/2);gCx.restore();
+
+  const proj=(lat,lng)=>{const nc=ll2px(lat,lng,v.z),dx=(nc.x-pc.x)*v.sc,dy=(nc.y-pc.y)*v.sc;return{x:hw+(dx*Math.cos(rot)-dy*Math.sin(rot)),y:hh+(dx*Math.sin(rot)+dy*Math.cos(rot))*v.tilt};};
+  const percRange=0.00055+p.lv*0.00022;
+  W.shadows.forEach(sh=>{if(Math.hypot(p.lat-sh.lat,p.lng-sh.lng)<=percRange){const s=proj(sh.lat,sh.lng),rPx=sh.r*111000*v.sc*0.85,grd=gCx.createRadialGradient(s.x,s.y,4,s.x,s.y,rPx);grd.addColorStop(0,'rgba(168,85,247,0.38)');grd.addColorStop(1,'rgba(88,28,135,0)');gCx.fillStyle=grd;gCx.beginPath();gCx.ellipse(s.x,s.y,rPx,rPx*v.tilt,0,0,6.3);gCx.fill();gCx.strokeStyle='rgba(192,132,252,0.5)';gCx.stroke();}});
+  W.gates.forEach(g=>{if(g.open)return;const s=proj(g.lat,g.lng);gCx.fillStyle=g.col;gCx.fillRect(s.x-16,s.y-16,32,32);gCx.fillStyle='#fff';gCx.font='bold 10px sans-serif';gCx.textAlign='center';gCx.fillText('🔒 '+g.n,s.x,s.y-22);});
+  W.projs.forEach((pr,i)=>{pr.life--;const d=pr.life>22?1:-1;pr.lat+=Math.cos(pr.yaw)*0.000045*d;pr.lng+=Math.sin(pr.yaw)*0.000045*d;const s=proj(pr.lat,pr.lng);gCx.strokeStyle='#f97316';gCx.lineWidth=4;gCx.beginPath();gCx.arc(s.x,s.y,11,0,6.3);gCx.stroke();const g2=W.gates.find(x=>x.id==='g2'&&!x.open);if(g2&&Math.hypot(pr.lat-g2.lat,pr.lng-g2.lng)<0.0003){g2.open=true;toast('🪃 Cristal destruido');}if(W.boss&&W.boss.alive&&W.boss.armor&&Math.hypot(pr.lat-W.boss.lat,pr.lng-W.boss.lng)<0.0004){W.boss.armor=false;W.boss.stun=90;toast('🪃 Coraza rota');}if(pr.life<=0)W.projs.splice(i,1);});
+
+  let execReady=false;const sm=W.timeSlow>0?0.25:1;
+  W.enemies.forEach(e=>{
+    if(e.hp<=0)return;const dist=Math.hypot(p.lat-e.lat,p.lng-e.lng);
+    if(e.stun>0){e.stun-=sm;if(dist<0.00045)execReady=true;}else if(e.blind>0)e.blind-=sm;
+    else if(dist<0.0012&&dist>0.00022){e.lat+=(p.lat-e.lat)*0.011*sm;e.lng+=(p.lng-e.lng)*0.011*sm;}
+    else if(dist<=0.00022){e.cd+=sm;if(e.cd>=55){e.cd=0;if(p.pryT>0){e.stun=90;e.hp-=Math.round(28*p.pry);toast('⚡ PARRY');}else if(p.dshT<=0&&p.veil<=0){p.hp=Math.max(0,p.hp-(p.shield>0?5:12));updHUD();}}}
+    const s=proj(e.lat,e.lng);gCx.fillStyle=e.stun>0?'#facc15':e.blind>0?'#e2e8f0':e.col;gCx.beginPath();gCx.arc(s.x,s.y,14,0,6.3);gCx.fill();gCx.strokeStyle=W.lock===e?'#ef4444':'#fff';gCx.lineWidth=2;gCx.stroke();gCx.fillStyle='#fff';gCx.font='bold 10px sans-serif';gCx.textAlign='center';gCx.fillText((e.stun>0?'💫 ':'')+e.n+' ['+e.hp+']',s.x,s.y-19);
+  });
+
+  if(W.boss&&W.boss.alive){
+    const b=W.boss,bd=Math.hypot(p.lat-b.lat,p.lng-b.lng);$('boss-box').style.display=bd<0.002?'block':'none';
+    if(bd<0.002){$('b-lbl').textContent=b.n+(b.armor?' [🛡️ CORAZA]':' [💥 DÉBIL]');if(b.stun>0){b.stun-=sm;if(bd<0.00055)execReady=true;}else{if(b.blind>0)b.blind-=sm;else{b.lat+=(p.lat-b.lat)*0.006*sm;b.lng+=(p.lng-b.lng)*0.006*sm;}b.cd+=sm;if(b.cd>=105){b.cd=0;if(bd<0.00055&&b.blind<=0){if(p.pryT>0){b.stun=95;b.armor=false;toast('⚡ PARRY COLOSAL');}else if(p.dshT<=0&&p.veil<=0){p.hp=Math.max(0,p.hp-20);updHUD();}}}}}
+    const bs=proj(b.lat,b.lng);gCx.fillStyle=b.stun>0?'#facc15':b.armor?'#475569':'#dc2626';gCx.beginPath();gCx.arc(bs.x,bs.y,26,0,6.3);gCx.fill();gCx.strokeStyle='#fca5a5';gCx.lineWidth=3;gCx.stroke();$('b-hp').style.width=(b.hp/b.max*100)+'%';
+  }
+
+  const btnM=$('btn-main');
+  if(execReady){btnM.classList.add('exec');btnM.textContent='EJECUTAR';}else{btnM.classList.remove('exec');btnM.textContent='ATAQUE';}
+
+  if(joy.act){
+    const ang=p.yaw+Math.atan2(joy.x,-joy.y),spd=0.0000055*p.spd*(p.dshT>0?2.6:1);
+    const nLat=p.lat+Math.cos(ang)*spd,nLng=p.lng+Math.sin(ang)*spd;
+    if(!isBlocked(nLat,nLng)){p.lat=nLat;p.lng=nLng;}
+    if(!W.lock)p.yaw=ang;
+  }
+  if(p.fly>0){p.fly--;p.z=24;}if(p.veil>0)p.veil--;if(p.shield>0)p.shield--;if(p.cdPwr>0)p.cdPwr--;if(p.cdDsh>0)p.cdDsh--;
+  p.en=Math.min(p.maxEn,p.en+p.reg*(inDirectShadow()&&p.av.race==='Oscuro'?2:1));
+  if(p.hp<=0){p.hp=p.maxHp;toast('💀 Renaciste');}
+  updHUD();
+
+  const py=hh-p.z*1.4;
+  gCx.save();if(p.veil>0)gCx.globalAlpha=0.35;
